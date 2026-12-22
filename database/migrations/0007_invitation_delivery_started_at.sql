@@ -1,0 +1,1 @@
+ALTER TABLE household_invitations ADD COLUMN delivery_attempt_started_at timestamptz;

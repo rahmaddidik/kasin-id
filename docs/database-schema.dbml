@@ -1,0 +1,494 @@
+Project kasin_id {
+  database_type: 'PostgreSQL'
+  Note: 'Kasin.ID — Multi-Member Household Cashflow, Multi-Asset Ledger, Budget, Debt & AI Hub'
+}
+
+// ==========================================
+// 1. PostgreSQL Enums (13 Enums)
+// ==========================================
+
+Enum household_role {
+  owner
+  member
+}
+
+Enum asset_kind {
+  bank
+  investment
+  ewallet
+  cash
+  other [note: 'Belum dikategorikan. Jenis awal aset yang dibuat dari wizard']
+}
+
+Enum onboarding_step {
+  introduction
+  income
+  budget
+  primary_asset
+  first_expense
+  invite
+}
+
+Enum invitation_delivery_status {
+  pending
+  sent
+  failed
+}
+
+Enum transaction_type {
+  expense
+  income
+  transfer
+}
+
+Enum category_group_key {
+  operasional
+  cicilan
+  pendidikan
+  saving
+}
+
+Enum input_source_type {
+  voice_ai
+  scan_ai
+  manual
+  autodebit
+}
+
+Enum debt_category {
+  bank
+  kta
+  other
+  kpr
+  vehicle
+  credit_card
+  paylater
+}
+
+Enum debt_status {
+  active
+  paid_off
+  archived
+}
+
+Enum planner_icon_key {
+  plane
+  tent
+  car
+  education
+  sparkles
+}
+
+Enum planner_status {
+  active
+  completed
+  archived
+}
+
+Enum notification_category {
+  bill
+  ai
+  system
+}
+
+Enum period_scope {
+  day
+  week
+  month
+  year
+}
+
+// ==========================================
+// 2. Auth, Household & Onboarding (6 Tables)
+// ==========================================
+
+Table households {
+  id uuid [pk]
+  name varchar(120) [not null, note: 'Nama buku kas keluarga, misal: Keuangan Keluarga']
+  cutoff_day smallint [not null, default: 1, note: 'Aturan untuk membuat periode berikutnya. Batas periode yang sudah dibuat tetap tersimpan']
+  timezone varchar(64) [not null, default: 'Asia/Jakarta', note: 'Zona IANA untuk menentukan tanggal dan siklus budget']
+  currency_code char(3) [not null, default: 'IDR']
+  estimated_monthly_income bigint [note: 'Perkiraan pendapatan untuk rekomendasi budget, dalam rupiah. NULL bila dilewati']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  checks {
+    `cutoff_day BETWEEN 1 AND 31` [name: 'households_cutoff_day_valid']
+    `estimated_monthly_income >= 0` [name: 'households_estimated_income_valid']
+  }
+}
+
+Table users {
+  id uuid [pk]
+  google_subject varchar(255) [unique, not null, note: 'Claim sub dari akun Google yang telah diverifikasi oleh server']
+  email varchar(254) [not null, note: 'Alamat profil terkini. Identitas login menggunakan google_subject']
+  fullname varchar(120) [not null]
+  default_household_id uuid [note: 'Referensi ke membership pengguna sendiri. NULL sebelum konteks household ditetapkan']
+  privacy_masked boolean [not null, default: false, note: 'Toggle sembunyikan saldo']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table household_members {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  user_id uuid [not null, ref: > users.id]
+  role household_role [not null, default: 'member']
+  joined_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (household_id, user_id) [unique]
+  }
+}
+
+Table household_onboarding {
+  household_id uuid [pk, ref: - households.id]
+  next_step onboarding_step [default: 'introduction']
+  draft_data jsonb [default: `'{}'::jsonb`, note: 'Isian wizard sebelum finalisasi. Dihapus setelah selesai']
+  revision integer [not null, default: 0, note: 'Versi untuk menolak perubahan dari tab atau perangkat dengan draf lama']
+  primary_account_id uuid [note: 'Aset yang dihasilkan ketika wizard selesai']
+  included_opening_expense_id uuid [note: 'Pengeluaran pertama yang telah tercermin di saldo yang diisi. Kosongkan bila catatan ini dihapus']
+  completed_at timestamptz
+  updated_at timestamptz [not null, default: `now()`]
+
+  checks {
+    `revision >= 0` [name: 'household_onboarding_revision_valid']
+    `draft_data IS NULL OR jsonb_typeof(draft_data) = 'object'` [name: 'household_onboarding_draft_object']
+    `(completed_at IS NULL AND next_step IS NOT NULL AND draft_data IS NOT NULL AND primary_account_id IS NULL) OR (completed_at IS NOT NULL AND next_step IS NULL AND draft_data IS NULL AND primary_account_id IS NOT NULL)` [name: 'household_onboarding_state_valid']
+    `included_opening_expense_id IS NULL OR (completed_at IS NOT NULL AND primary_account_id IS NOT NULL)` [name: 'household_onboarding_included_expense_valid']
+  }
+}
+
+Table household_invitations {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  invited_by_user_id uuid [not null]
+  recipient_email varchar(254) [not null, note: 'Email dinormalisasi setelah validasi. Undangan onboarding memberi role member']
+  delivery_status invitation_delivery_status [not null, default: 'pending']
+  link_version integer [not null, default: 1, note: 'Naik hanya saat undangan diberi link baru. Retry pengiriman mempertahankan versi']
+  delivery_attempt integer [not null, default: 1, note: 'Naik hanya setelah penyedia mengonfirmasi percobaan sebelumnya tidak diterima']
+  next_delivery_at timestamptz [default: `now()`, note: 'Jadwal percobaan berikutnya untuk undangan pending']
+  delivery_claim_id uuid [note: 'ID klaim sementara milik worker pengiriman']
+  delivery_claim_expires_at timestamptz
+  delivery_attempt_started_at timestamptz
+  expires_at timestamptz [not null]
+  sent_at timestamptz
+  accepted_at timestamptz
+  accepted_by_user_id uuid [ref: > users.id]
+  revoked_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (household_id, recipient_email) [unique]
+    (delivery_status, next_delivery_at)
+  }
+
+  checks {
+    `link_version > 0 AND delivery_attempt > 0` [name: 'household_invitations_versions_valid']
+    `(accepted_at IS NULL) = (accepted_by_user_id IS NULL)` [name: 'household_invitations_acceptance_paired']
+    `accepted_at IS NULL OR revoked_at IS NULL` [name: 'household_invitations_acceptance_valid']
+    `(delivery_status = 'sent') = (sent_at IS NOT NULL)` [name: 'household_invitations_delivery_valid']
+    `(delivery_status = 'pending') = (next_delivery_at IS NOT NULL)` [name: 'household_invitations_schedule_valid']
+    `(delivery_claim_id IS NULL) = (delivery_claim_expires_at IS NULL) AND (delivery_claim_id IS NULL OR delivery_status = 'pending')` [name: 'household_invitations_claim_valid']
+  }
+}
+
+Table notification_settings {
+  user_id uuid [pk, ref: - users.id]
+  due_reminder_h3 boolean [not null, default: true]
+  weekly_ai_summary boolean [not null, default: true]
+  family_activity boolean [not null, default: true]
+  budget_alerts boolean [not null, default: true]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+// ==========================================
+// 3. Multi-Asset & Unified Ledger (3 Tables)
+// ==========================================
+
+Table accounts {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  kind asset_kind [not null]
+  name varchar(100) [not null]
+  short_code varchar(4) [not null, note: '2-4 char uppercase, misal: JG, BNI, GP']
+  badge_color varchar(16) [note: 'Warna badge avatar pilihan pengguna: blue, amber, green, pink, purple, rose, neutral']
+  subtitle varchar(150)
+  reported_opening_balance bigint [not null, default: 0, note: 'Saldo saat ini yang diberikan pengguna ketika membuat aset, dalam rupiah']
+  reported_opening_at timestamptz [not null, default: `now()`, note: 'Waktu saldo input dicatat. Wizard mempertahankan waktu ini saat melanjutkan draf']
+  opening_balance bigint [not null, default: 0, note: 'Basis ledger sebelum mutasi pertama. Tambahkan nominal pengeluaran pertama bila sudah tercermin pada saldo input']
+  balance bigint [not null, default: 0, note: 'Saldo terkini dalam rupiah. Basis ledger ditambah mutasi tercatat']
+  include_in_net_worth boolean [not null, default: true]
+  is_saving_destination boolean [not null, default: false, note: 'Penanda transfer masuk ke akun ini dihitung sebagai realisasi Saving']
+  archived_at timestamptz [note: 'Soft-archive agar transaksi historis tetap valid']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (household_id, id) [unique]
+    (household_id, archived_at)
+  }
+
+  checks {
+    `reported_opening_balance >= 0 AND opening_balance >= 0 AND balance >= 0` [name: 'accounts_balances_nonnegative']
+    `badge_color IS NULL OR badge_color IN ('blue', 'amber', 'green', 'pink', 'purple', 'rose', 'neutral')` [name: 'accounts_badge_color_valid']
+  }
+}
+
+Table transactions {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  created_by_user_id uuid [ref: > users.id]
+  type transaction_type [not null]
+  category_group category_group_key [not null]
+  sub_category varchar(100) [not null]
+  title varchar(200) [not null]
+  merchant varchar(200)
+  amount bigint [not null, note: 'Nominal dalam rupiah']
+  account_id uuid [not null, note: 'Sumber untuk expense dan transfer, tujuan untuk income']
+  target_account_id uuid [note: 'Tujuan transfer internal']
+  debt_id uuid [note: 'Terisi jika pembayaran cicilan']
+  planner_id uuid [note: 'Terisi jika setoran target saving planner']
+  source input_source_type [not null, default: 'manual']
+  occurred_at timestamptz [not null]
+  note text
+  receipt_filename varchar(255)
+  receipt_url text
+  ocr_confidence smallint [note: 'CHECK (ocr_confidence BETWEEN 0 AND 100)']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (household_id, account_id, id) [unique]
+    (household_id, debt_id, id) [unique]
+    (household_id, occurred_at)
+    (household_id, category_group, occurred_at)
+    (account_id, occurred_at)
+    (target_account_id)
+  }
+
+  checks {
+    `amount > 0` [name: 'transactions_amount_positive']
+    `(type = 'transfer' AND target_account_id IS NOT NULL AND target_account_id <> account_id) OR (type <> 'transfer' AND target_account_id IS NULL)` [name: 'transactions_transfer_target_valid']
+    `(debt_id IS NULL OR type = 'expense') AND (planner_id IS NULL OR type = 'transfer')` [name: 'transactions_linked_type_valid']
+  }
+}
+
+Table transaction_items {
+  id uuid [pk]
+  transaction_id uuid [not null, ref: > transactions.id]
+  name varchar(200) [not null]
+  qty_label varchar(32) [not null, note: 'Misal: 2x, 1kg']
+  amount bigint [not null, note: 'CHECK (amount >= 0)']
+  sort_order smallint [not null, default: 0]
+
+  indexes {
+    (transaction_id, sort_order)
+  }
+}
+
+// ==========================================
+// 4. Hutang & Cicilan (2 Tables)
+// ==========================================
+
+Table debts {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  name varchar(120) [not null]
+  category debt_category [not null]
+  monthly_installment bigint [not null, note: 'CHECK (monthly_installment > 0)']
+  paid_tenor integer [not null, default: 0, note: 'CHECK (paid_tenor >= 0 AND paid_tenor <= total_tenor)']
+  total_tenor integer [not null, note: 'CHECK (total_tenor BETWEEN 1 AND 360)']
+  remaining_principal bigint [not null, note: 'CHECK (remaining_principal >= 0)']
+  due_day smallint [not null, note: 'CHECK (due_day BETWEEN 1 AND 31)']
+  default_account_id uuid
+  auto_sync_budget boolean [not null, default: true]
+  status debt_status [not null, default: 'active']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (household_id, id) [unique]
+    (household_id, status, due_day)
+  }
+}
+
+Table debt_payments {
+  id uuid [pk]
+  household_id uuid [not null]
+  debt_id uuid [not null]
+  transaction_id uuid [unique, not null]
+  cycle_year smallint [not null]
+  cycle_month smallint [not null, note: 'CHECK (cycle_month BETWEEN 1 AND 12)']
+  tenor_number integer [not null]
+  amount bigint [not null, note: 'CHECK (amount > 0)']
+  paid_at timestamptz [not null, default: `now()`]
+  budget_period_id uuid [note: 'Periode realisasi budget; null untuk pembayaran lama']
+
+  indexes {
+    (debt_id, cycle_year, cycle_month) [unique, note: 'Partial unique untuk budget_period_id IS NULL']
+    (debt_id, budget_period_id) [unique, note: 'Partial unique untuk periode terisi, mencegah bayar dobel']
+    (household_id, budget_period_id)
+  }
+}
+
+// ==========================================
+// 5. Budget Bulanan & Saving Planner (4 Tables)
+// ==========================================
+
+Table household_periods {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  starts_at timestamptz [not null, note: 'Awal inklusif']
+  ends_at timestamptz [not null, note: 'Akhir eksklusif. Batas yang sudah disimpan tetap berlaku saat cut-off berubah']
+  timezone varchar(64) [not null, note: 'Zona IANA saat batas periode ditetapkan']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (household_id, starts_at) [unique]
+    (household_id, id) [unique]
+  }
+
+  checks {
+    `ends_at > starts_at` [name: 'household_periods_bounds_valid']
+  }
+
+  Note: 'Migrasi PostgreSQL perlu menambah exclusion constraint atas household_id dan rentang [starts_at, ends_at) untuk menolak periode tumpang tindih'
+}
+
+Table monthly_budgets {
+  id uuid [pk]
+  period_id uuid [not null, ref: > household_periods.id]
+  category_group category_group_key [not null]
+  limit_amount bigint [not null, default: 0]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (period_id, category_group) [unique]
+  }
+
+  checks {
+    `limit_amount >= 0` [name: 'monthly_budgets_limit_valid']
+  }
+}
+
+Table monthly_sub_category_budgets {
+  id uuid [pk]
+  monthly_budget_id uuid [not null, ref: > monthly_budgets.id]
+  sub_category varchar(100) [not null]
+  limit_amount bigint [not null, default: 0, note: 'CHECK (limit_amount >= 0)']
+
+  indexes {
+    (monthly_budget_id, sub_category) [unique]
+  }
+}
+
+Table planners {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  name varchar(120) [not null]
+  description varchar(255) [not null]
+  icon_key planner_icon_key [not null]
+  current_amount bigint [not null, default: 0, note: 'CHECK (current_amount >= 0)']
+  target_amount bigint [not null, note: 'CHECK (target_amount > 0)']
+  target_date date [not null, note: 'Dipakai hitung targetMonthLabel & monthsRemaining dinamis']
+  note text
+  status planner_status [not null, default: 'active']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (household_id, id) [unique]
+    (household_id, status)
+  }
+}
+
+// ==========================================
+// 6. Notifikasi & AI Insights Cache (2 Tables)
+// ==========================================
+
+Table notifications {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  user_id uuid [ref: > users.id, note: 'NULL = broadcast ke semua anggota household']
+  category notification_category [not null]
+  badge_code varchar(8) [not null]
+  title varchar(160) [not null]
+  description text [not null]
+  target_href varchar(255) [not null]
+  activity_count integer [note: 'Jumlah aktivitas anggota dalam kelompok harian']
+  is_read boolean [not null, default: false]
+  read_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (household_id, is_read, created_at)
+    (household_id, user_id, created_at, id)
+  }
+}
+
+Table ai_insights {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  period_scope period_scope [not null]
+  period_key varchar(16) [not null, note: 'Contoh: 2026-11, 2026-W47']
+  health_score smallint
+  title varchar(160) [not null]
+  summary text [not null]
+  engine varchar(24) [not null, note: 'gemini | smart-local']
+  generated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (household_id, period_scope, period_key) [unique]
+  }
+}
+
+// ==========================================
+// 7. Composite references and table groups
+// ==========================================
+
+Ref user_default_membership: users.(default_household_id, id) > household_members.(household_id, user_id)
+Ref onboarding_primary_account: household_onboarding.(household_id, primary_account_id) > accounts.(household_id, id)
+Ref onboarding_included_expense: household_onboarding.(household_id, primary_account_id, included_opening_expense_id) > transactions.(household_id, account_id, id)
+Ref invitation_sender_membership: household_invitations.(household_id, invited_by_user_id) > household_members.(household_id, user_id)
+Ref transaction_source_account: transactions.(household_id, account_id) > accounts.(household_id, id)
+Ref transaction_target_account: transactions.(household_id, target_account_id) > accounts.(household_id, id)
+Ref transaction_debt: transactions.(household_id, debt_id) > debts.(household_id, id)
+Ref transaction_planner: transactions.(household_id, planner_id) > planners.(household_id, id)
+Ref debt_default_account: debts.(household_id, default_account_id) > accounts.(household_id, id)
+Ref payment_debt: debt_payments.(household_id, debt_id) > debts.(household_id, id)
+Ref payment_transaction: debt_payments.(household_id, debt_id, transaction_id) > transactions.(household_id, debt_id, id)
+Ref payment_budget_period: debt_payments.(household_id, budget_period_id) > household_periods.(household_id, id)
+
+TableGroup auth_household [color: #6366F1] {
+  households
+  users
+  household_members
+  household_onboarding
+  household_invitations
+  notification_settings
+}
+
+TableGroup assets_ledger [color: #EC4899] {
+  accounts
+  transactions
+  transaction_items
+}
+
+TableGroup debts_installments [color: #EF4444] {
+  debts
+  debt_payments
+}
+
+TableGroup budget_planner [color: #10B981] {
+  household_periods
+  monthly_budgets
+  monthly_sub_category_budgets
+  planners
+}
+
+TableGroup notifications_ai [color: #F59E0B] {
+  notifications
+  ai_insights
+}

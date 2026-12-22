@@ -1,0 +1,21 @@
+name: kasin-id
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: rumta
+      POSTGRES_USER: rumta
+      POSTGRES_PASSWORD: ${RUMTA_DB_PASSWORD:-rumta_local}
+    ports:
+      - "127.0.0.1:${RUMTA_DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "rumta", "-d", "rumta"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:

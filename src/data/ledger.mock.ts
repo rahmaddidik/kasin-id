@@ -1,0 +1,231 @@
+import type {
+  Account,
+  CategoryGroupKey,
+  DebtItem,
+  HouseholdSettings,
+  NotificationItem,
+  NotificationSettings,
+  PlannerItem,
+} from "@/types/domain";
+import { INITIAL_TRANSACTIONS } from "./transactions.mock";
+
+export { INITIAL_TRANSACTIONS };
+
+export const INITIAL_ACCOUNTS: Account[] = [
+  {
+    id: "bank-jago",
+    name: "Bank Jago",
+    shortCode: "JG",
+    subtitle: "Income Hub · Kantong Utama",
+    kind: "bank",
+    badgeColor: "amber",
+    balance: 24_500_000,
+    includeInNetWorth: true,
+  },
+  {
+    id: "bank-bni",
+    name: "BNI",
+    shortCode: "BNI",
+    subtitle: "Tabungan & Pendidikan",
+    kind: "bank",
+    badgeColor: "amber",
+    balance: 32_400_000,
+    includeInNetWorth: true,
+  },
+  {
+    id: "bank-mandiri",
+    name: "Mandiri",
+    shortCode: "MDR",
+    subtitle: "Autodebet KPR & Operasional",
+    kind: "bank",
+    badgeColor: "blue",
+    balance: 18_800_000,
+    includeInNetWorth: true,
+  },
+  {
+    id: "bank-jenius",
+    name: "Jenius",
+    shortCode: "JN",
+    subtitle: "Flexi Saver · Dana Darurat",
+    kind: "bank",
+    badgeColor: "blue",
+    balance: 10_500_000,
+    includeInNetWorth: true,
+  },
+  {
+    id: "inv-bibit",
+    name: "Bibit (Investasi)",
+    shortCode: "BB",
+    subtitle: "Reksa Dana & SBN · +8.4%",
+    kind: "investment",
+    badgeColor: "green",
+    balance: 58_400_000,
+    includeInNetWorth: true,
+  },
+  {
+    id: "ewallet-gopay",
+    name: "GoPay",
+    shortCode: "GP",
+    subtitle: "Dompet Digital · Transport & Harian",
+    kind: "ewallet",
+    badgeColor: "blue",
+    balance: 2_150_000,
+    includeInNetWorth: true,
+  },
+  {
+    id: "ewallet-ovo",
+    name: "OVO",
+    shortCode: "OVO",
+    subtitle: "Dompet Digital · Belanja & Tol",
+    kind: "ewallet",
+    badgeColor: "purple",
+    balance: 1_100_000,
+    includeInNetWorth: true,
+  },
+  {
+    id: "ewallet-spay",
+    name: "ShopeePay",
+    shortCode: "SP",
+    subtitle: "Dompet Digital · Kebutuhan Rumah",
+    kind: "ewallet",
+    badgeColor: "rose",
+    balance: 900_000,
+    includeInNetWorth: true,
+  },
+];
+
+export const BUDGET_LIMITS_NOV_2026: Record<CategoryGroupKey, number> = {
+  operasional: 8_000_000,
+  cicilan: 4_800_000,
+  pendidikan: 2_200_000,
+  saving: 4_000_000,
+};
+
+export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
+  {
+    id: "notif-01",
+    category: "system",
+    badgeCode: "TX",
+    title: "5 transaksi baru dari Dimas",
+    description: "Lihat aktivitas keluarga di riwayat transaksi.",
+    timestampLabel: "12:20 WIB",
+    createdAt: "2026-11-20T12:20:00+07:00",
+    dayKey: "2026-11-20",
+    unread: true,
+    targetHref: "/transactions",
+  },
+  {
+    id: "notif-02",
+    category: "ai",
+    badgeCode: "PL",
+    title: "Target Camping Capai 70%",
+    description: "Kurang Rp 1,05jt lagi untuk capai target · Kemarin",
+    timestampLabel: "18:20 WIB",
+    createdAt: "2026-11-19T18:20:00+07:00",
+    dayKey: "2026-11-19",
+    unread: true,
+    targetHref: "/budget?tab=planner",
+  },
+  {
+    id: "notif-03",
+    category: "bill",
+    badgeCode: "IN",
+    title: "Gaji Bulanan Masuk · Mandiri",
+    description: "+Rp 22.500.000 terdeteksi otomatis · 1 Nov",
+    timestampLabel: "08:00 WIB",
+    createdAt: "2026-11-01T08:00:00+07:00",
+    dayKey: "2026-11-01",
+    unread: true,
+    targetHref: "/transactions/tx-08",
+  },
+];
+
+export const INITIAL_NOTIFICATION_SETTINGS: NotificationSettings = {
+  dueReminderH3: true,
+  weeklyAiSummary: true,
+  familyActivity: true,
+  budgetAlerts: true,
+};
+
+export const INITIAL_HOUSEHOLD_SETTINGS: HouseholdSettings = {
+  householdName: "Keuangan Keluarga",
+  cutoffDay: 5,
+  privacyMasked: false,
+};
+
+export const INITIAL_DEBTS: DebtItem[] = [
+  {
+    id: "debt-kpr",
+    name: "KPR Rumah (Mandiri)",
+    category: "kpr",
+    monthlyInstallment: 3_500_000,
+    paidTenor: 42,
+    totalTenor: 120,
+    remainingPrincipal: 273_000_000,
+    dueDay: 5,
+    dueLabel: "5 Des",
+    defaultAccountId: "bank-mandiri",
+    autoSyncBudget: true,
+  },
+  {
+    id: "debt-cc",
+    name: "Kartu Kredit BRI",
+    category: "credit_card",
+    monthlyInstallment: 250_000,
+    paidTenor: 4,
+    totalTenor: 6,
+    remainingPrincipal: 500_000,
+    dueDay: 15,
+    dueLabel: "15 Des",
+    defaultAccountId: "bank-bri",
+    autoSyncBudget: true,
+  },
+];
+
+export const INITIAL_PLANNERS: PlannerItem[] = [
+  {
+    id: "plan-jakarta",
+    name: "Goes to Jakarta 2027",
+    description: "Tiket, hotel & kuliner liburan keluarga",
+    iconKey: "plane",
+    currentAmount: 6_500_000,
+    targetAmount: 15_000_000,
+    targetMonthLabel: "Jul 2027",
+    monthsRemaining: 8,
+    note: "Liburan tengah tahun keluarga",
+  },
+  {
+    id: "plan-camping",
+    name: "Camping",
+    description: "Tenda, alat outdoor & logistik alam",
+    iconKey: "tent",
+    currentAmount: 2_450_000,
+    targetAmount: 3_500_000,
+    targetMonthLabel: "Mar 2027",
+    monthsRemaining: 4,
+    note: "Perlengkapan camping keluarga",
+  },
+  {
+    id: "plan-mudik",
+    name: "Mudik",
+    description: "BBM, tol, oleh-oleh & angpao lebaran",
+    iconKey: "car",
+    currentAmount: 5_200_000,
+    targetAmount: 8_000_000,
+    targetMonthLabel: "Apr 2027",
+    monthsRemaining: 5,
+    note: "Dana mudik lebaran",
+  },
+];
+
+export const ledgerStore = {
+  accounts: structuredClone(INITIAL_ACCOUNTS),
+  transactions: structuredClone(INITIAL_TRANSACTIONS),
+  debts: structuredClone(INITIAL_DEBTS),
+  budgetTotalLimit: null as number | null,
+  budgetLimits: { ...BUDGET_LIMITS_NOV_2026 },
+  planners: structuredClone(INITIAL_PLANNERS),
+  notifications: structuredClone(INITIAL_NOTIFICATIONS),
+  notificationSettings: { ...INITIAL_NOTIFICATION_SETTINGS },
+  householdSettings: { ...INITIAL_HOUSEHOLD_SETTINGS },
+};

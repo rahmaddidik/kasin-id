@@ -1,0 +1,417 @@
+# Kasin.ID — Development Plan & Progress Tracker
+
+> **App:** Kasin.ID — Rumah Tangga · Cashflow & AI Hub (Mobile-First PWA)
+> **Design Reference:** [docs/kasin-id.figcraft](docs/kasin-id.figcraft) (29 Screens · 5 User Flows · Design System)
+> **Engineering Standard:** `ddc-frontend-standard` (see `AGENTS.md` and `.agents/skills/`)
+
+---
+
+## 1. Progress Summary
+
+| Phase | Scope | Status | Verification Gate |
+|---|---|---|---|
+| **Phase 0** | Repo Bootstrap, Theme Tokens, Core Shell & Mock-Ready Infra | `[x]` Completed | `npm run verify && npm run build` |
+| **Phase 1** | Auth Foundation, Dashboard, Riwayat, Detail Transaksi & Notifikasi (Flow 1) | `[x]` Completed | `npm run verify && npm run build` |
+| **Phase 2** | Multi-Asset Accounts, Unified Transfer & Hutang/Cicilan (Flow 5) | `[x]` Completed | `npm run verify && npm run build` |
+| **Phase 3** | Budget Bulanan (incl. Sub-Kategori) & Saving Planner (Flow 4) | `[x]` Completed | `npm run verify && npm run build` |
+| **Phase 4** | Quick Input Manual & Gemini AI Voice / Scan Struk / Mutasi (Flow 2) | `[x]` Completed | `npm run verify && npm run build` |
+| **Phase 5** | Analytics Cashflow Charts, Export PDF/CSV/WA & PWA Hardening (Flow 3) | `[x]` Completed | `npm run verify && npm run build` |
+| **Phase 6** | Skema database untuk Login Google dan onboarding MVP | `[x]` Selesai | DBML, ERD, dan aturan onboarding diselaraskan |
+| **Phase 7** | Migrasi awal PostgreSQL lokal | `[x]` Selesai | `npm run db:migrate`, `npm run db:verify`, dan penerapan ulang berhasil |
+| **Tahap 1 Login Google** | Provider Google, sesi Kasin.ID, dan provisioning akun serta household | `[x]` Selesai | Callback dari akun Google diverifikasi di browser. PostgreSQL memuat satu user, satu household, satu owner, dan satu draf. `npm run db:verify:auth` dan build lulus |
+| **Tahap 2 Onboarding** | Wizard dan routing berdasarkan progres PostgreSQL | `[x]` Implementasi dan uji database selesai | `npm run db:verify:onboarding` dan `npm run verify && npm run build` |
+| **Tahap 3 Onboarding** | Finalisasi buku kas, layar Selesai, saldo awal di Home, dan antrean undangan | `[x]` Implementasi dan uji database selesai | `npm run db:verify:onboarding` mencakup finalisasi bersamaan dan pilihan tanpa email |
+| **Tahap 1 Integrasi Backend** | Validasi alur pengguna setelah login, ledger, Budget, Analytics dan isolasi buku kas | `[x]` Uji otomatis lulus | `npm run verify`, `npm run build`, seluruh `db:verify*`, dan uji browser dengan sesi Google sintetis |
+| **Tahap 2 Integrasi Backend** | Hutang & Cicilan | `[x]` Selesai | Migrasi 0004, `db:verify:debts`, uji regresi database, browser, `npm run verify` dan build lulus |
+| **Tahap 3 Integrasi Backend** | Gemini Voice, OCR, penyimpanan dan review transaksi AI | `[x]` Selesai | Uji Flash-Lite nyata, `db:verify:ai`, browser, regresi database, lint, typecheck dan build lulus |
+| **Tahap 4 Integrasi Backend** | Notifikasi & Pengingat | `[x]` Selesai | PostgreSQL, H-3, status baca per pengguna, preferensi, badge Home, dan uji browser sintetis lulus |
+| **Tahap 5 Integrasi Backend** | Undangan dan kolaborasi anggota keluarga | `[ ]` Implementasi, penerimaan Google nyata dan switching selesai | Migrasi 0011, regresi database, penerimaan undangan manual, dan switching browser lulus. Pengiriman email nyata dan scheduler deployment masih terbuka |
+| **Tahap 6 Integrasi Backend** | Final QA & Deployment MVP ([rencana deployment produksi](docs/production-deployment.md)) | `[ ]` QA otomatis lokal lulus, penerimaan perangkat dan deployment terbuka | 10 uji domain PostgreSQL, build, browser owner/member, dan Gemini nyata lulus. Migrasi Neon, build Vercel, uji penerimaan produksi, email nyata, dan pemulihan backup masih terbuka |
+
+---
+
+### Final QA MVP — 22 Desember 2026
+
+Pengujian lokal memakai build produksi Next.js, Chromium, sesi Google sintetis owner/member pada satu buku kas, dan satu owner pada buku kas terpisah. Data uji dibuat dalam skema PostgreSQL sementara dengan migrasi 0001–0011. Skema dihapus setelah setiap pengujian. Audio, gambar struk, dan PDF mutasi dibuat khusus untuk QA.
+
+| Area | Hasil | Bukti |
+|---|---|---|
+| Static verification | Lulus | `npm run lint:fix`, `npm run verify`, `npm run build` |
+| PostgreSQL | Lulus | `npm run db:verify` dan `node --env-file-if-exists=.env.local --test database/*.test.mjs` menghasilkan 10/10 pengujian lulus. Meliputi provisioning, onboarding, ledger, budget, planner, analytics, cicilan, AI batch, notifikasi, dan undangan dengan provider tiruan. |
+| Owner dan member | Lulus (sesi sintetis) | Guest ditolak 401. Member dapat menambah transaksi dan membaca buku kas bersama. Perubahan detail buku kas dan akses daftar undangan ditolak 403 bagi member. Akses transaksi buku kas lain ditolak 404. |
+| Konsistensi transaksi | Lulus | Pengeluaran member Rp25.000 menghasilkan saldo Rp975.000 dari Rp1.000.000. Buku kas kedua tetap Rp1.000.000. Pemasukan, pengeluaran, dan net cashflow Home sama dengan Analytics. Input manual tambahan Rp30.000 via FAB muncul kembali setelah refresh dan di riwayat owner. |
+| Budget, planner dan cicilan | Lulus (integrasi database) | Batas periode, alokasi, penyetoran, pembayaran atomik, realisasi budget dan isolasi buku kas diperiksa oleh regresi domain. |
+| Pengaturan owner | Lulus | Perkiraan pendapatan Rp2.500.000, Rp0 dan kosong disimpan berturut-turut melalui form dan diverifikasi melalui API. |
+| Gemini Voice | Lulus (API nyata) | Audio Bahasa Indonesia buatan menghasilkan satu pengeluaran Rp30.000. |
+| Gemini OCR struk | Lulus (API nyata) | Gambar struk dua item menghasilkan satu pengeluaran Rp70.000. |
+| Gemini mutasi PDF | Lulus (API dan browser nyata) | Dua baris debit Rp50.000 dan kredit Rp200.000 diekstrak tanpa saldo awal/akhir. Upload dari Quick Input member membuka AI Review dan menyimpan dua transaksi ke PostgreSQL. |
+| Export | Lulus | Unduhan PDF dan CSV, CSV periode historis yang hanya memuat transaksi periode terpilih, serta salin ringkasan WhatsApp ke clipboard diverifikasi pada browser. |
+| Responsivitas | Lulus (pemeriksaan otomatis) | Home, Analytics, Budget, Asset, Riwayat, Notifikasi, dan Akun dibuka oleh kedua role pada lebar 360, 390, 430, dan 1280 px. Tidak ditemukan overflow horizontal dokumen atau page error pada skenario tersebut. |
+| PWA | Lulus sebagian | Manifest standalone dan kedua ikon tersedia. Banner offline muncul saat koneksi terputus dan hilang saat tersambung kembali. Instalasi dan peluncuran pada perangkat fisik masih terbuka. Ledger membutuhkan koneksi internet. |
+| Aksesibilitas | Lulus sebagian | Kontrol nominal, select dan toggle export memiliki nama aksesibel. Select cut-off dan nominal diverifikasi dengan locator berdasarkan role dan nama. Audit menyeluruh kontras, navigasi keyboard dan pembaca layar pada perangkat nyata masih terbuka. |
+
+Perbaikan QA yang sudah diterapkan dan diverifikasi:
+
+- Input perkiraan pendapatan sebelumnya mengubah nilai string menjadi angka, sehingga tidak sesuai schema form. Gunakan input teks dengan keyboard numerik agar nilai kosong dan Rp0 dapat dibedakan.
+- Tambahkan nama aksesibel pada input nominal, select dengan label statis/tersembunyi, serta toggle ekspor.
+- Sesuaikan pesan offline dengan kebutuhan koneksi ledger PostgreSQL.
+- CSV mengikuti batas awal, akhir eksklusif, dan waktu pengambilan data laporan Analytics dari server, termasuk periode historis dan cut-off keluarga. Ekspor menunggu query yang diperlukan dan melaporkan kegagalan clipboard. Regresi batas waktu ditambahkan ke pengujian Budget/Analytics.
+
+Gate sebelum deployment:
+
+1. [ ] Uji penerimaan menggunakan akun Google owner dan member nyata pada build terbaru, termasuk login ulang, kolaborasi, dan pengaturan privasi.
+2. [ ] Uji penerimaan pada perangkat Android/iOS untuk instalasi PWA, izin mikrofon/kamera, serta keyboard dan pembaca layar. Pengujian Gemini lokal telah memakai media sintetis yang dikirim ke provider asli.
+3. [ ] Siapkan production environment, PostgreSQL, migrasi, URL publik HTTPS, callback Google, dan secret produksi sesuai rencana deployment.
+4. [ ] Verifikasi pengiriman Resend nyata dan penjadwalan worker undangan.
+5. [ ] Deployment dan smoke test production.
+
+### Hasil pengerjaan 22 Desember 2026
+
+- Pengujian manual pengguna pada 21 Desember membuktikan penerimaan tautan undangan melalui Google asli dan akses anggota tanpa onboarding. Login ulang membuka onboarding karena default lama masih menunjuk buku kas pribadi yang belum selesai.
+- Keputusan produk: penerima undangan (pengguna baru maupun lama) memakai household anggota sebagai default. Akun tetap dapat mempunyai household owner. Akun & Pengaturan menampilkan Ganti buku kas; anggota tanpa buku kas pribadi dapat membuatnya secara eksplisit. Pilihan buku kas hanya berlaku di sesi aktif, termasuk saat refresh. Login biasa kembali ke household default. Saat buku kas pribadi masih berupa draf, pemilihan owner membuka onboarding dan pengguna dapat kembali ke buku kas anggota.
+- Migrasi 0011 memperbaiki default household pengguna yang sudah menerima undangan. PostgreSQL lokal memperbarui satu akun terdampak. Pemilihan membership diverifikasi di server; pembuatan buku kas pribadi yang bersamaan menghasilkan satu household. Seluruh migrasi 0001–0011, sepuluh pengujian database domain, lint, typecheck dan build lulus. Chromium mobile dengan sesi Google sintetis akun uji membuktikan default anggota, pemilihan owner, onboarding, refresh pemilihan owner, kembali ke anggota dan sesi aktif yang benar.
+- Pengujian email provider nyata dan penjadwalan worker pada URL publik masih terbuka. Pengiriman melalui tautan manual sudah terbukti berhasil.
+
+### Redesign Notification Center 21 Desember 2026
+
+- Notification Center menampilkan maksimal 10 aktivitas dalam 30 hari terakhir, dengan pengingat cicilan aktif dan budget yang mencapai batas pada bagian Perlu perhatian. Aktivitas transaksi anggota lain dikelompokkan per pengguna dan hari. Transaksi sendiri tidak lagi menghasilkan notifikasi baru; catatan notifikasi transaksi lama tetap dapat dibuka dari riwayat.
+- Riwayat menggunakan SearchInput dengan debounce, filter kategori dan bottom sheet tanggal/status baca sesuai pola Riwayat Transaksi. PostgreSQL menjalankan pencarian dan cursor pagination 20 item per halaman, termasuk rentang tahun sebelumnya.
+- Pengaturan Notifikasi dapat dibuka dari Akun & Pengaturan atau ikon settings di Notification Center. Preferensi H-3, peringatan budget, aktivitas anggota keluarga dan ringkasan mingguan disimpan per pengguna. Migrasi 0008 sudah diterapkan pada PostgreSQL lokal.
+- Verifikasi: uji database domain dan `db:verify:notifications` lulus, termasuk deduplikasi aktivitas, status baca, batas budget, isolasi, riwayat lama dan cursor dengan timestamp identik. Uji Chromium mobile dengan sesi Google sintetis mencakup kartu prioritas, pencarian, filter, tiga halaman riwayat, tandai semua dibaca dan preferensi.
+
+### Hasil pengerjaan 21 Desember 2026
+
+- Halaman Akun & Pengaturan, avatar pada AppBar empat tab, dan halaman katalog kategori telah mengikuti rancangan FigCraft.
+- Notifikasi PostgreSQL tersedia untuk sesi Google. Aktivitas transaksi, pengingat cicilan H-3, ringkasan mingguan berdasarkan agregat ledger, serta insight yang diminta melalui Gemini masuk daftar pengguna. Home dan Notifikasi membentuk pengingat ketika dibuka. Status baca dan preferensi bersifat per pengguna; identitas tetap mencegah duplikasi saat refresh.
+- Pemilik dapat mengubah nama buku kas, perkiraan pendapatan, dan cut-off tanggal 1–31. Periode lama dan aktif disimpan sebelum perubahan; semua query ledger terkait diinvalidasi setelah penyimpanan.
+- Pemilik dapat membuat undangan melalui Akun & Pengaturan → Undangan keluarga. Tautan bertanda tangan mengikat ID dan versi; login Google memeriksa email penerima serta membuat membership dalam transaksi provisioning. Pengguna baru langsung memperoleh buku kas undangan; keputusan 22 Desember menjadikan buku kas undangan sebagai default juga untuk pengguna lama.
+- Migrasi `0007_invitation_delivery_started_at.sql` diterapkan. Worker Resend menggunakan klaim sementara dan idempotency key. Pengujian memakai provider tiruan; email nyata memerlukan `RESEND_API_KEY`, `INVITATION_FROM_EMAIL`, URL publik aplikasi, serta penjadwalan worker. Uji penerimaan dengan callback OAuth asli masih terbuka.
+
+Verifikasi 21 Desember lulus untuk `npm run verify`, `npm run build`, `db:verify`, seluruh uji database domain termasuk `db:verify:invitations`, dan Chromium mobile dengan sesi Google sintetis. Browser memeriksa badge dan status baca notifikasi, isolasi, perubahan nama buku kas, navigasi Analytics dan Riwayat, antrean undangan, serta persiapan autentikasi tautan undangan.
+
+### Review 19 Desember 2026
+
+Login Google, progres wizard enam langkah, finalisasi buku kas, dan layar Selesai sudah terhubung. Home memakai dashboard asli dan mengambil ringkasan buku kas dari PostgreSQL melalui `/api/v1/dashboard/summary`. Saldo awal onboarding masuk satu kali ke Total Pemasukan pada bulan pencatatan. Undangan baru masuk antrean.
+
+Status selesai pada Phase 1–5 mencakup UI dan alur demo. Integrasi Google dan PostgreSQL masih perlu diverifikasi per fitur. `npm run verify` lulus dengan satu peringatan lama untuk `shortDebtLabel` di `BudgetMonthlyPanel.tsx`. Review navigasi dilakukan lewat kode. Uji browser dengan akun Google masih terbuka.
+
+| Prioritas | Temuan | Dampak |
+|---|---|---|
+| P0 | [Layout aplikasi](src/app/(app)/layout.tsx) hanya menerima `demo`. [Resolver sesi](src/lib/appEntry.ts) menghasilkan `home` dan `/home` untuk akun Google yang sudah selesai onboarding. | Analytics, Budget, Asset, riwayat, detail transaksi, notifikasi, dan review AI mengarahkan pengguna kembali ke Home. |
+| P0 | [Layanan transaksi](src/services/transaction.service.ts) dan layanan domain lain masih memilih mock lewat konfigurasi global. FAB dapat dibuka langsung dari Home. | Dalam mode mock, pengguna Google berisiko melihat aset contoh atau menerima konfirmasi simpan untuk transaksi yang hanya ada di memori. |
+| P1 | [Dashboard](src/components/organisms/dashboard/DashboardView.tsx) menyimpan pilihan privasi Google di state lokal. Persentase surplus bernilai nol saat pemasukan nol. | Nominal bisa muncul lagi setelah refresh. Pengeluaran tanpa pemasukan dapat menampilkan “Defisit +0%”. |
+
+### Rencana 20 Desember 2026
+
+**Target utama** — Pengguna Google yang sudah selesai onboarding dapat berpindah halaman dan kembali ke Home. Setiap halaman menampilkan data buku kas aktif atau status ketersediaan yang jelas.
+
+1. [x] **P0 · Perbaiki akses halaman.** Izinkan hasil resolver `home` dan `demo` di layout. Pertahankan tujuan Login, wizard, menunggu owner, dan pemulihan untuk status lain. Verifikasi akses langsung dan perpindahan tab.
+2. [x] **P0 · Pisahkan data Google dan demo dalam perubahan yang sama.** Batasi mock ke sesi demo. Periksa keanggotaan di server dan sertakan identitas buku kas pada cache. Untuk fitur yang belum punya API, tampilkan status belum tersedia dan cegah aksi simpan semu, termasuk FAB. Bedakan kondisi ini dari data kosong atau gagal dimuat.
+3. [x] **P1 · Hubungkan data secara bertahap.** Mulai dari daftar Asset, riwayat dan detail transaksi, lalu input manual FAB. Setelah itu hubungkan Budget dan Analytics. Gunakan periode dan aturan saldo awal yang sama dengan Home untuk ringkasan bulanan. Uji tiap tahap sebelum lanjut.
+4. [ ] **P1 · Rapikan Home.** Simpan preferensi privasi, tampilkan label defisit tanpa persentase saat pemasukan nol, dan cek hasil perubahan saldo awal di browser. Selaraskan node Figcraft 6468 dengan keputusan Total Pemasukan dan Net Cashflow.
+
+**Uji penerimaan P0**
+
+| Skenario | Hasil yang diharapkan |
+|---|---|
+| Google selesai onboarding, buka Home → Analytics → Budget → Asset → Home | URL, tab aktif, dan isi halaman sesuai. Refresh, tombol kembali, serta tautan langsung mempertahankan tujuan yang benar. |
+| Ketuk kartu cashflow, kategori, Lihat Semua, satu transaksi, lonceng, dan akses review AI | Tujuan terbuka sesuai tautan, termasuk parameter tab atau periode. |
+| Buka FAB dari Home | Daftar aset sesuai buku kas. Konfirmasi sukses hanya muncul setelah transaksi tersimpan dan terlihat lagi setelah refresh. |
+| Tanpa sesi, owner belum selesai, member menunggu, atau pembacaan sesi gagal | Masing-masing mengikuti resolver tanpa putaran redirect. |
+| Bandingkan demo dan dua buku kas Google | Data demo hanya muncul pada demo. Saldo, transaksi, dan cache terpisah per buku kas. |
+
+Jalankan `npm run verify` dan `npm run build` setelah perubahan routing. Catat hasil uji browser per skenario. Pekerjaan lanjutan mencakup worker email undangan, retry pengiriman, dan penerimaan undangan.
+
+### Hasil validasi integrasi backend 20 Desember 2026
+
+PostgreSQL lokal sehat. Pengujian browser Chromium menggunakan viewport 390 × 844, dua buku kas uji siap pakai, satu owner dengan onboarding belum selesai, member yang menunggu owner, sesi Google sintetis, sesi demo, dan satu sesi tanpa login. Data uji berada pada skema PostgreSQL sementara yang dihapus setelah pengujian.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm run verify` dan `npm run build` | Lulus tanpa peringatan lint setelah dua import yang tidak digunakan dihapus. |
+| `db:verify`, `db:verify:auth`, `db:verify:onboarding` | Lulus. Constraint, provisioning, progres dan finalisasi onboarding diverifikasi. |
+| `db:verify:ledger` | Lulus. CRUD aset, pengeluaran, pemasukan, transfer, koreksi saldo awal, serta isolasi household diverifikasi. |
+| `db:verify:budget-analytics` | Lulus. Budget, Planner, Analytics dan Home memakai periode serta perhitungan saldo awal yang konsisten. |
+| Home → Analytics → Budget → Asset → Home | Lulus. URL, tab aktif dan refresh diverifikasi. |
+| Tautan Home dan tombol kembali | Lulus. Kartu cashflow, kategori Operasional, Lihat Semua, baris transaksi dan lonceng membuka tujuan yang sesuai, termasuk parameter periode dan kategori. Tombol kembali membuka Home. |
+| Riwayat, detail transaksi, notifikasi, review AI | Lulus akses langsung. Notifikasi dan review AI menampilkan status belum tersedia. |
+| FAB manual dan privasi Home | Lulus. Pengeluaran Rp25.000 mengurangi saldo Rp950.000 menjadi Rp925.000 setelah refresh. Home menampilkan pemasukan Rp950.000, pengeluaran Rp25.000, dan net cashflow Rp925.000. Pilihan privasi tersimpan. Voice menampilkan status belum tersedia. |
+| Isolasi dan otorisasi | Lulus. Buku kas kedua tetap Rp950.000, akses transaksi lintas household ditolak dengan 404, guest mendapat 401, draft serta demo mendapat 403 pada API ledger. |
+| Redirect guest, owner belum selesai onboarding, dan member menunggu | Lulus. Masing-masing menuju Login, wizard, dan layar buku kas belum siap. API ledger member yang menunggu mengembalikan 403. |
+
+Circular import antara `ThemeRegistry`, `SnackbarProvider`, dan `Snackbar` menyebabkan error `sizeTokens` di browser. Import token langsung dari `theme/tokens` memperbaikinya dan uji ulang lulus tanpa page error.
+
+Callback OAuth Google asli sudah diverifikasi pada tahap Login Google. Pengujian kali ini memakai sesi sintetis sehingga login ulang dengan akun Google asli serta simulasi kegagalan pembacaan sesi di browser masih menjadi bagian uji penerimaan lanjutan. Penyesuaian Figcraft node 6468 juga masih terbuka.
+
+### Hasil integrasi Hutang & Cicilan 20 Desember 2026
+
+Pengguna Google dapat membuka tab Hutang & Cicilan, menambahkan jadwal dengan tenor terbayar yang opsional, melihat sisa angsuran, rasio cicilan dan jatuh tempo, serta mencatat pembayaran menggunakan rekening aktif. API `/api/v1/debts` dan `/api/v1/debts/[id]/pay` memeriksa household pada sesi. Arsip pembayaran tetap dapat dibuka melalui Riwayat Transaksi.
+
+- Pembayaran penuh mengurangi saldo, memperbarui tenor dan status lunas, serta membuat transaksi dan catatan `debt_payments` dalam satu commit. Migrasi `0004_debt_payment_period.sql` mengikat pembayaran ke `household_periods`. Kombinasi cicilan dan periode unik. API meminta identitas awal periode untuk menolak pengiriman ulang dari formulir yang sudah kedaluwarsa. Pembayaran lama tanpa periode mempertahankan kunci siklus sebelumnya.
+- Cashflow mencatat tanggal pembayaran aktual. Realisasi kategori Cicilan di Home dan Budget mengikuti periode yang dipilih, termasuk pembayaran di muka ke periode berikutnya. Analytics menggunakan periode aktif pada tanggal laporan, meskipun periode mendatang sudah dibuat.
+- Auto-sync menjadi batas minimal budget Cicilan berdasarkan angsuran otomatis aktif dan pembayaran yang dialokasikan ke periode tersebut. Limit yang sudah diatur pengguna dipertahankan jika lebih besar. Pembayaran yang sudah termasuk batas otomatis dihitung sekali. Rasio cicilan memakai pemasukan aktual pada periode yang sama, tanpa saldo awal aset.
+- Pembayaran cicilan terikat pada progres utang. Aksi edit dan hapus dari detail transaksi dibatasi agar saldo, pembayaran dan tenor tetap konsisten. Alur koreksi pembayaran khusus masih menjadi pekerjaan lanjutan.
+
+| Verifikasi | Hasil |
+|---|---|
+| `npm run db:migrate` dan penerapan ulang | Lulus. Migrasi 0004 sudah diterapkan pada PostgreSQL lokal. |
+| `npm run db:verify:debts` | Lulus. Pembayaran paralel duplikat ditolak, saldo tidak cukup tidak mengubah ledger, periode mendatang dan pelunasan diverifikasi, akses lintas household ditolak. |
+| Uji regresi `db:verify`, `db:verify:auth`, `db:verify:onboarding`, `db:verify:ledger`, `db:verify:budget-analytics` | Lulus. |
+| Uji browser mobile dengan sesi Google sintetis | Lulus. Jadwal bertahan setelah refresh. Dua pembayaran Rp100.000 menurunkan saldo Rp950.000 menjadi Rp750.000. Cashflow mencatat Rp200.000 dan realisasi budget periode berjalan Rp100.000. Detail pembayaran, otorisasi API dan isolasi buku kas diverifikasi. |
+| `npm run verify` dan `npm run build` | Lulus. |
+
+Tahap berikutnya adalah integrasi Gemini Voice, Scan OCR, review dan penyimpanan transaksi AI.
+
+### Penyesuaian form Hutang & Cicilan
+
+- Form menggunakan pilihan Bank, Paylater, Credit Card, KTA, dan Other dari sumber yang sama dengan sub-kategori Cicilan pada input manual. Pembayaran baru mencatat sub-kategori sesuai pilihan tersebut. Kategori KPR lama ditampilkan sebagai Bank dan Kendaraan lama sebagai Other, sehingga jadwal lama tetap dapat dibuka. Migrasi `0005_debt_categories.sql` menambah tiga nilai enum tanpa mengubah data historis.
+- Tanggal jatuh tempo memakai field angka tersendiri dengan validasi 1–31. Tanggal pada bulan yang lebih pendek mengikuti hari terakhir bulan tersebut.
+- Tombol Edit pada setiap jadwal membuka form terisi. Perubahan nama, kategori, nominal, tenor, rekening utama, jatuh tempo, dan auto-sync disimpan melalui `PUT /api/v1/debts/[id]`. Tenor yang telah tercatat melalui pembayaran dipertahankan, sedangkan sisa angsuran dihitung ulang jika ketentuan cicilan berubah.
+- Tombol Hapus dengan konfirmasi mengarsipkan jadwal melalui `DELETE /api/v1/debts/[id]`. Jadwal hilang dari daftar dan kewajiban mendatang, sementara pembayaran, saldo rekening, serta realisasi budget yang sudah tercatat tetap terjaga.
+- Migrasi lokal, `db:verify:debts`, seluruh uji regresi database, lint, typecheck, build, dan uji browser mobile dengan sesi Google sintetis lulus. Browser mencakup edit sebelum dan sesudah bayar, pembatalan konfirmasi hapus, pengarsipan, refresh, dan pemeriksaan transaksi historis.
+
+### Rencana refactor komponen interaktif MUI
+
+**Status** — Implementasi selesai. Seluruh 35 penggunaan langsung `ButtonBase` pada 24 komponen telah dimigrasikan. `AiFab` juga menggunakan MUI `Fab`. Konfigurasi variant terpusat di `src/theme/interactiveComponents.ts`, dengan `ChoiceChip`, `AccountBadge`, dan `AccountColorSwatch` sebagai komponen reusable.
+
+| Tahap | Komponen | Pendekatan | Penggunaan |
+|---|---|---|---:|
+| 1 | `src/theme/components.ts` | Gunakan override `MuiButton`, `MuiChip`, `MuiTabs`, `MuiTab`, `MuiIconButton` yang sudah ada. Tambahkan variant terlingkup serta konfigurasi `MuiFab`, `MuiListItemButton` atau `MuiBottomNavigation` sesuai kebutuhan. | — |
+| 2 | `AccountChipGrid`, `AmountPresetChips`, `FilterChipRow`, `ManualExpensePanel`, `ManualIncomePanel`, `TransactionsView`, `PlannerFormSheet` (pilihan ikon), `QuickInputVoiceTab` (contoh ucapan) | `Chip` dengan styling status pilihan di theme. Ekstrak komponen pilihan generik hanya bila komposisi atau perilaku bersama diperlukan, termasuk warna kategori. | 9 |
+| 3 | `PeriodSwitcher`, `AnalyticsChartCard`, `QuickInputManualTab` | Gunakan `SegmentedTabGroup` yang sudah membungkus `Tabs` dan `Tab`. Tambahkan variant terlingkup jika segmen membutuhkan warna berdasarkan tipe transaksi. | 6 |
+| 4 | `AiDraftEditorCard`, `DebtDashboardPanel`, `DashboardView` (dua aksi), `NotificationsView` (tandai dibaca), `PlannerFormSheet` (estimasi) | `Button` dengan variant `text` atau variant aksi kompak yang dikonfigurasi melalui theme. Pertahankan tautan Next.js, fokus input, pembukaan overlay, dan status disabled. | 6 |
+| 5 | `AccountBadgeRow`, `TransactionRow`, `NotificationsView` (baris notifikasi), `TransferAccountPicker` | `ListItemButton` dengan dukungan tautan, status pilihan dan disabled. Pertimbangkan komponen baris generik jika struktur konten memang sama. | 4 |
+| 6 | `TransferAssetForm`, `ExportReportSheet`, `QuickInputScanTab`, `QuickInputVoiceTab` (dua pintasan) | Gunakan `Button` dengan variant kartu atau komponen pilihan generik berbasis MUI. Simpan label, deskripsi, ikon, tone dan status pilihan dalam props bertipe. | 6 |
+| 7 | `AccountFormSheet`, `SheetGrabber`, `QuickInputVoiceTab` (mikrofon), `BottomNav` | `IconButton` atau kontrol pilihan untuk swatch, `Button`/`IconButton` khusus pegangan sheet, `Fab` untuk mikrofon, `BottomNavigation`/`BottomNavigationAction` untuk navigasi utama. | 4 |
+| | **Total** | | **35** |
+
+**Urutan pengerjaan**
+
+1. [x] Audit baseline styling dari kode, theme tokens, variant yang sudah tersedia, dan consumer yang terdampak oleh override global.
+2. [x] Siapkan konfigurasi theme dan komponen generik yang terbukti dibutuhkan. Gunakan module augmentation TypeScript untuk variant tambahan dan `styled` berbasis theme untuk komposisi generik.
+3. [x] Migrasikan pilihan, tab dan tombol teks terlebih dahulu, kemudian seluruh baris/opsi kartu, lalu kontrol khusus. Pertahankan API props komponen, handler, routing overlay, dan state form yang digunakan caller.
+4. [x] Hapus import, style aktif/idle dan Typography pembungkus yang menjadi redundan. Gunakan props bawaan MUI untuk ukuran, warna dan variant. Batasi `sx` dan `generateSxStyle` pada layout atau posisi unik.
+5. [x] Uji per tahap dengan `npm run lint`, `npm run typecheck`, lalu verifikasi keseluruhan dengan `npm run verify` dan `npm run build`. Jalankan `npm run lint:fix` bila ada perbaikan lint/format yang diperlukan pada file yang diubah.
+
+**Kriteria penerimaan**
+
+- Tidak ada penggunaan langsung `ButtonBase` pada kode aplikasi (`rg -n '\bButtonBase\b' src`).
+- Styling visual kontrol dan state interaksi memakai theme atau komponen generik yang dapat digunakan kembali. Override terlingkup menjaga konsistensi consumer lama.
+- Tampilan mobile tetap sesuai desain, termasuk ukuran kontrol, spacing, warna kategori, fokus, hover, selected dan disabled.
+- Pemilihan akun, kategori, filter, periode, format ekspor dan tipe input tetap bekerja. Uji perekaman mikrofon, pergantian mode scan, sumber/tujuan transfer, aksi notifikasi, serta submit form.
+- Uji keyboard dan fokus untuk chip, tab, link dan baris. Verifikasi tab aktif pada route turunan, klik ulang navigasi untuk scroll ke atas, serta gesture drag/klik pegangan bottom sheet.
+
+**Hasil verifikasi**
+
+- Pencarian kode sumber menunjukkan nol referensi langsung `ButtonBase`.
+- Lint, typecheck, dan build lulus. Terdapat dua peringatan import lama pada `AssetListPanel.tsx`.
+- Uji browser menggunakan demo lokal dengan viewport 390 × 844 mencakup Home, navigasi, Quick Input (Voice, Manual, Scan), pilihan kategori, penutupan bottom sheet, mode grafik Analytics, pilihan format ekspor, pemilihan rekening sumber transfer, dan pilihan warna avatar. Warna kategori terpilih pada layar sentuh juga diverifikasi. Pemeriksaan screenshot dilakukan setelah transisi UI.
+- Perbandingan pixel dengan screenshot sebelum refactor dan seluruh skenario integrasi Google belum dilakukan.
+
+## 2. Architecture & Technical Decisions
+
+### 2.1 Mock-First API Layer (`NEXT_PUBLIC_USE_MOCK_API`)
+Login Google, onboarding, dan ringkasan Home sudah menggunakan PostgreSQL. Layanan yang masih memakai mock mengikuti pola berikut.
+
+```
+Component / Page
+  → TanStack Query Hooks (src/hooks/queries/)
+  → Domain Services (src/services/*.service.ts)
+  → apiClient (src/services/apiClient.ts)  OR  Mock Store (src/data/*.mock.ts when NEXT_PUBLIC_USE_MOCK_API=true)
+```
+
+- **Keuntungan:** UI, Zod validation, cache invalidation, dan error/loading states bekerja seperti produksi. Saat endpoint backend siap, cukup ubah `NEXT_PUBLIC_USE_MOCK_API=false` & `NEXT_PUBLIC_API_BASE_URL`, lalu hapus cabang mock di `src/services/*.service.ts` tanpa menyentuh komponen.
+- **Auth Mode:** `next-auth` + `src/proxy.ts` tetap terpasang sesuai standar, dengan dukungan demo credentials saat `NEXT_PUBLIC_USE_MOCK_API=true`.
+
+### 2.2 Unified Cashflow & Multi-Asset Accounting Model
+Sesuai keputusan produk **"semua asset mempengaruhi cashflow secara keseluruhan"**:
+
+1. **Asset Pool (Net Worth):** Agregasi seluruh akun aktif dengan `includeInNetWorth: true` (Bank Jago, BNI, Mandiri, Jenius, Bibit, E-Wallet GoPay/OVO/SPay, Tunai).
+2. **Pemasukan (Inflow):** Menambah saldo akun tujuan + menambah `Cashflow Masuk` + menaikkan `Net Cashflow`.
+3. **Pengeluaran (Outflow — Operasional, Cicilan, Pendidikan):** Mengurangi saldo akun sumber + menambah `Cashflow Keluar` + menurunkan `Net Cashflow`.
+4. **Transfer Antar Aset & Alokasi Saving:** Memindahkan saldo antar akun internal (misal Bank Jago -> Bibit / Jenius). Total aset tetap (netral pada `Keluar`), namun dicatat untuk realisasi pos `Saving` & `Planner`.
+5. **Rekonsiliasi Data Baseline:** Semua angka mock di `src/data/` diseragamkan untuk memperbaiki inkonsistensi angka pada desain (`20 Nov 2026`, `SPP Sekolah`, `Dana Darurat`, `E-Wallet GoPay/OVO/SPay`, dan persentase kategori di Report Mingguan/Tahunan).
+
+### 2.3 Pertimbangan Chart Library: `@mui/x-charts` vs `recharts`
+Berdasarkan hasil pengecekan peer dependencies terhadap stack (`@mui/material@^9.5.0`, `react@19.3.0`) dan kebutuhan chart pada Flow 3 (`07`, `22`, `23`, `24`, `25`):
+
+| Kriteria | `@mui/x-charts` | `recharts` |
+|---|---|---|
+| **Kompatibilitas Stack** | Native MUI v9 (`@mui/material: ^7.3.0 \|\| ^9.0.0`, `react: ^19.0.0`) | Butuh `react-is` versi React 19; styling terpisah dari MUI theme |
+| **Theme-First (`src/theme/`)** | Otomatis ikut `ThemeProvider`, palette, dan font `Plus Jakarta Sans` | Harus pass manual `theme.palette` & custom CSS/SVG styles |
+| **Kebutuhan Desain Kasin.ID** | Cocok untuk Line/Area (`07`, `23`, `24`, `25`) & Bar (`22`). Custom dashed bar (`21–30 Est`) dan badge label di atas titik (`+9,2jt`) butuh custom SVG slot | Sangat fleksibel untuk custom dashed bar (`shape`), label di atas bar (`LabelList`), dan split positive/negative area (`23`, `24`) |
+| **Bundle & Kompleksitas** | Konsisten dengan aturan `Theme-First` & tanpa CSS luar | Lebih ringan untuk custom fintech chart kompleks, tapi perlu wrapper khusus agar patuh rule MUI |
+
+**Keputusan Final (Phase 5):** Menggunakan **`recharts` (`3.11.3`) + `react-is` (`19.3.1`)** yang di-wrap lewat komponen terisolasi (`CashflowTrendChart.tsx` & `IncomeExpenseBarChart.tsx`) dengan token warna/tipografi dari `useTheme()`, agar anotasi fintech pada mockup (`+9,2jt`, garis vertikal berhenti di checkpoint, label axis aktif pink, bar melengkung atas + `21–30 Est` putus-putus berongga + `"Est."` terpusat) dapat dirender persis seperti desain.
+
+### 2.4 Integrasi AI Voice & OCR dengan Gemini
+
+- **SDK dan model.** `@google/genai` berjalan di server melalui `/api/v1/ai/parse-voice`, `/api/v1/ai/parse-receipt` dan `/api/v1/ai/insights`. Konfigurasi `GEMINI_API_KEY` berada pada environment server. Model utama `gemini-3.5-flash-lite` dan fallback ekstraksi `gemini-3.8-flash` dapat diatur lewat `GEMINI_MODEL` serta `GEMINI_FALLBACK_MODEL`.
+- **Input dan review.** Voice menerima rekaman sampai 120 detik atau teks yang diketik. Transkrip langsung memakai pengenal suara browser Bahasa Indonesia selama perekaman. Gemini memproses rekaman dan menghasilkan transkrip untuk review. OCR menerima foto struk, gambar atau PDF mutasi, serta teks/CSV mutasi. Foto HEIC/HEIF dikonversi ke JPEG di browser untuk preview, dengan media asli dipakai untuk ekstraksi OCR. Media dibatasi 6 MB. Structured output divalidasi dengan Zod dan draf memakai rekening buku kas aktif. Pengguna dapat mengoreksi nominal, kategori, rekening, tanggal dan judul, serta menghapus draft sebelum menyimpan.
+- **Penyimpanan.** `POST /api/v1/transactions/batch` memvalidasi sesi, rekening aktif, kategori, saldo, dan identitas draft. Semua perubahan saldo, transaksi, serta rincian item struk tersimpan dalam satu transaksi PostgreSQL. ID draft UUID menjadi ID transaksi agar retry tidak membuat transaksi ganda. Transfer internal tetap netral pada cashflow kecuali realisasi pos saving mengikuti kategori yang dipilih.
+- **Penanganan kegagalan.** Mode demo memakai data contoh. Buku kas Google mengembalikan pesan gagal bila Gemini tidak tersedia atau dokumen tidak terbaca. Pengguna dapat mencoba ulang atau memakai input manual ketika ekstraksi gagal. AI insight sebelumnya memakai fallback saran deterministik.
+
+**Verifikasi Tahap 3**
+
+| Skenario | Hasil |
+|---|---|
+| Gemini Flash-Lite nyata, rekaman Bahasa Indonesia sintetis | HTTP 200, transkrip sesuai, pengeluaran Rp25.000 dan rekening yang disebut teridentifikasi. |
+| Gemini Flash-Lite nyata, gambar struk sintetis | HTTP 200, satu pengeluaran Rp55.000, dua rincian item, serta akun Tunai teridentifikasi. |
+| Chromium mobile dengan respons Gemini sintetis | Lulus perekaman mikrofon, unggah struk, masukan mutasi teks, review, koreksi, refresh, simpan dan pengecekan cashflow serta isolasi dua household. |
+| Regresi preview HEIC dan transkrip langsung di Chromium | Lulus konversi file HEIC nyata, preview JPEG, pengiriman media asli, pembaruan transkrip dengan event pengenal suara sintetis, restart sesi dan fallback saat pengenal suara tidak tersedia. |
+| `npm run db:verify:ai` | Lulus validasi output, fallback antar model sintetis, simpan batch atomik, retry paralel, saldo tidak cukup, rincian OCR dan akses lintas household. |
+| `npm run db:migrate`, `db:verify`, `db:verify:auth`, `db:verify:onboarding`, `db:verify:ledger`, `db:verify:budget-analytics`, `db:verify:debts` | Lulus dengan semua migrasi hingga 0006. |
+| `npm run verify` dan `npm run build` | Lulus. |
+
+Pengujian Gemini memakai audio dan gambar buatan tanpa catatan keuangan pengguna. Layar browser diuji dengan sesi Google sintetis. PDF mutasi didukung pada kontrak API dan pemilihan file, sementara pengujian dokumen nyata kali ini berfokus pada audio dan gambar struk. Tahap berikutnya adalah Notifikasi & Pengingat.
+
+### 2.5 Rancangan Login Google dan Onboarding MVP
+
+Rancangan ini mengikuti halaman **03. Onboarding MVP** di [FigCraft](docs/kasin-id.figcraft), dengan [DBML](docs/database-schema.dbml) dan [diagram](docs/database-design.drawio) sebagai acuan skema. Cara menjalankan PostgreSQL lokal dan migrasinya ada di [panduan database](database/README.md).
+
+Login Google membuka `/onboarding` pada langkah yang tersimpan atau `/home` jika onboarding selesai. `/account` membuka halaman Akun & Pengaturan dalam layout aplikasi setelah onboarding selesai. Langkah terakhir menyelesaikan aset, budget, dan pengeluaran pilihan dalam satu transaksi PostgreSQL. Dari layar Selesai, pengguna membuka dashboard Home yang menampilkan arus kas, empat kategori budget, dan transaksi terbaru. Undangan yang diminta tersimpan di antrean. Worker email sudah tersedia melalui `npm run invitations:deliver`. Pengiriman nyata menunggu konfigurasi provider dan penjadwalan worker pada lingkungan deployment.
+
+#### Sesi, keanggotaan, dan tujuan setelah login
+
+- Google menjadi metode masuk MVP. Pada callback yang berhasil, cocokkan `users.google_subject` dari claim `sub` yang sudah diverifikasi. Email disimpan sebagai profil dan dipakai untuk undangan. [Dokumentasi Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload)
+- Login mandiri pertama membuat user, household **Keuangan Keluarga**, keanggotaan owner, dan draf onboarding dalam satu transaksi. Tetapkan default setelah membership dibuat. Permintaan paralel untuk akun Google yang sama harus memakai hasil yang sama.
+- Simpan `activeHouseholdId` di sesi Kasin.ID. Login biasa memakai `users.default_household_id` jika membership masih ada. Jika tautan undangan dibawa saat login, selesaikan penerimaan dulu. Pengguna baru dan pengguna lama menjadikan household undangan sebagai default dan sesi aktif. Pengaturan menyediakan Ganti buku kas untuk membuka membership owner yang sudah ada atau membuat buku kas pribadi secara eksplisit bila belum ada. Switch mengubah sesi aktif tanpa mengubah default anggota. Refresh mempertahankan pilihan sesi dan login baru tanpa undangan kembali memakai default. Bila default sudah tidak valid, gunakan satu membership yang masih ada atau tampilkan pilihan jika ada beberapa. Jika tidak ada akses, tampilkan kondisi tanpa akses.
+- Gunakan satu resolver server untuk Splash, callback login, akses langsung ke Home atau wizard, dan API yang memerlukan konteks household. Hasilnya adalah Login jika belum ada sesi, wizard pada `next_step` jika owner belum selesai, atau Home jika selesai. Member yang membuka household belum siap mendapat layar menunggu owner. Jika pembacaan gagal, tampilkan pemulihan. Sesi menyimpan pilihan household dan server tetap memeriksa membership pada setiap akses yang dilindungi.
+- Gunakan sesi Kasin.ID untuk mengotorisasi API Kasin.ID. Saat household aktif berganti, sertakan ID household pada query key dan batalkan request sebelumnya sebelum menampilkan data household baru.
+- Saat integrasi, samakan kontrak frontend dengan schema. ID pengguna adalah UUID dalam bentuk string, `username` tidak wajib, dan Google hanya dipakai untuk masuk. `other` termasuk dalam tipe, daftar, total per jenis, dan editor aset. Label UI **Belum dikategorikan**, dengan `subtitle` opsional.
+- Onboarding dilakukan sekali per household oleh owner. Saat mengimpor household lama yang sudah memiliki aset, catat onboarding selesai dengan referensi ke salah satu aset yang valid. Household tanpa aset tetap memulai wizard. Seed demo perlu mengikuti aturan yang sama ketika database lokal dibuat.
+
+#### Draf wizard dan finalisasi
+
+| Kejadian | Rancangan penyimpanan |
+|---|---|
+| Kembali, lanjut, atau lewati langkah | Simpan draf dan `next_step` di server dengan nomor `revision`. Jika perangkat lain sudah menyimpan versi baru, muat ulang draf terbaru. Simpan saat pengguna berpindah langkah dan jelaskan bila penyimpanan gagal. |
+| Isi perkiraan pendapatan | Setelah selesai, simpan ke `households.estimated_monthly_income`. Pendapatan perkiraan memberi rekomendasi **60%, 15%, 10%, 15%** untuk Operasional, Cicilan, Pendidikan dan Saving. Bulatkan setiap alokasi ke bawah dalam rupiah dan tambahkan sisanya ke Operasional. Pendapatan yang dilewati membuka budget manual. |
+| Simpan budget atau atur nanti | Simpan empat baris `monthly_budgets` untuk satu `period_id` bila pengguna menyimpan. Nol berarti pengguna menetapkan batas nol. Bila periode yang ditinjau sudah berganti saat finalisasi, minta pengguna mengonfirmasi rentang baru sebelum commit. |
+| Tambah aset utama | Nama dan saldo merupakan isian wajib, termasuk saldo Rp0. Gunakan jenis `other` dan hasilkan kode singkat dari nama. Simpan waktu saat saldo dimasukkan atau diubah dan pertahankan saat wizard dilanjutkan. |
+| Catat pengeluaran pertama | Opsional. Simpan kategori, nominal, dan tanggal sebagai pengeluaran manual yang memakai aset utama sebagai sumber. Pilihan kategori adalah Operasional, Cicilan, dan Pendidikan. Jika nama kosong, gunakan label kategori. Merchant boleh kosong. Jika pengeluaran belum tercermin dan melebihi saldo, tampilkan kesalahan di langkah transaksi. |
+| Selesaikan wizard | Kunci baris onboarding, periksa keanggotaan owner, revisi terbaru, dan isi draf. Dalam satu transaksi buat aset, simpan pilihan budget dan transaksi, catat undangan jika diminta, lalu isi `completed_at` dan hapus draf. Permintaan ulang yang sudah selesai mengembalikan hasil tersimpan tanpa membuat aset atau transaksi kedua. |
+
+`draft_data` membawa hanya isian wizard yang sudah divalidasi sesuai langkah. Isinya mencakup perkiraan pendapatan, alokasi pilihan, nama dan saldo aset, detail pengeluaran dengan pilihan apakah sudah termasuk saldo, serta email undangan opsional. Sebelum finalisasi, perubahan draf belum terlihat di dashboard.
+
+#### Saldo pertama dan arus kas
+
+Saldo yang diisi pengguna tersimpan di `accounts.reported_opening_balance` dan masuk ke **Total Pemasukan** pada ringkasan Home untuk bulan saldo tersebut dicatat. `accounts.opening_balance` adalah basis perhitungan saldo sebelum mutasi tercatat. Saldo aktif dan transaksi ditulis dalam commit yang sama.
+
+| Pilihan dengan saldo input Rp950.000 | Basis ledger | Pengeluaran tercatat | Saldo tersedia |
+|---|---:|---:|---:|
+| Lewati transaksi | Rp950.000 | — | Rp950.000 |
+| Rp50.000 sudah termasuk | Rp1.000.000 | Rp50.000 | Rp950.000 |
+| Rp50.000 belum termasuk | Rp950.000 | Rp50.000 | Rp900.000 |
+
+Arus kas di Home membaca transaksi pemasukan dan pengeluaran. Ringkasan bulanan Home menambahkan saldo awal onboarding ke total pemasukan dan arus kas bersih pada periode saldo itu dicatat (`opening_funds` memakai `reported_opening_balance` ditambah `included_opening_expense` bila pengeluaran tersebut berada di periode bulanan yang sama, sehingga Net Cashflow sama dengan saldo tersedia). Saldo awal maupun perkiraan pendapatan tidak menghasilkan transaksi pemasukan. Pengeluaran historis dihitung pada periodenya meskipun onboarding selesai pada periode lain.
+
+Untuk pilihan **Sudah termasuk**, simpan referensi pengeluaran di `household_onboarding.included_opening_expense_id`. Pengeluaran harus berasal dari aset utama dan tanggalnya tidak boleh melewati tanggal saldo input. Tipe dan aset pengeluaran tersebut tetap saat koreksi. Saat nominal Rp50.000 dikoreksi menjadi Rp70.000, basis ledger naik Rp20.000 dan pengeluaran naik Rp20.000 dalam satu transaksi database. Saat catatan itu dihapus, kosongkan referensi dan turunkan basis ledger sebesar nominal catatan yang dihapus. Pada kedua contoh saldo yang dikonfirmasi tetap Rp950.000, ditambah atau dikurangi mutasi lain yang memang terjadi. Pengeluaran yang **Belum termasuk** memakai mutasi edit atau hapus biasa. Pertahankan `reported_opening_balance` dan `reported_opening_at` sebagai catatan saldo yang dikonfirmasi pengguna.
+
+#### Satu periode untuk Budget, Home, dan Analytics
+
+- `household_periods` menyimpan batas waktu aktual dan zona yang dipakai ketika periode dibuat. Rentang memakai awal inklusif dan akhir eksklusif. API menggunakan periode yang sama saat menyimpan budget, menghitung transaksi, dan membuat laporan pada filter bulanan yang setara.
+- Periode pertama mengikuti cut-off household. Untuk cut-off 29–31, gunakan tanggal terakhir saat bulan lebih pendek. Saat cut-off berubah, periode aktif selesai pada batas tersimpan. Periode berikutnya dimulai tepat pada akhir itu dan berakhir pada kejadian cut-off baru pertama setelah awal periode tersebut. Tampilkan rentang tanggal aktual pada siklus transisi. Pertahankan periode lama ketika menarik laporan historis.
+- Pemakaian periode tetap berlaku saat budget dilewati. Satu kategori punya maksimal satu alokasi per periode. Pembuatan periode berjalan di bawah kunci household. Migrasi kedua memasang exclusion constraint PostgreSQL untuk menolak rentang yang tumpang tindih dalam household yang sama. Dua periode boleh bertemu pada batas akhir dan awal.
+
+#### Undangan dan pemulihan pengiriman
+
+- Finalisasi dengan email menyimpan undangan `pending` dan jadwal pengiriman dalam commit yang sama. Worker mengambil undangan yang sudah jatuh tempo dengan klaim berbatas waktu dan melewati undangan yang sudah diterima, dicabut atau kedaluwarsa. Bila proses terhenti, klaim yang habis dapat diambil ulang. Simpan hasil hanya jika versi dan ID klaim masih cocok.
+- Gunakan identitas pengiriman `invitation.id + link_version + delivery_attempt` pada provider yang mendukung idempotensi. Jika terjadi timeout dengan hasil belum pasti, ulangi dengan identitas yang sama. Naikkan `delivery_attempt` hanya jika provider mengonfirmasi email belum diterima untuk diproses. UI menampilkan **Sedang dikirim**, **Terkirim**, atau **Gagal**, dan pengguna tetap bisa masuk Home.
+- Tautan undangan yang berumur terbatas mengikat ID undangan dan `link_version`. Penerbitan ulang setelah kedaluwarsa memakai versi baru. Saat menerima, cek tautan dan kecocokan email akun Google yang terverifikasi, lalu buat membership dan tandai penerimaan dalam satu transaksi. Permintaan ulang yang sah dari penerima yang sama mengembalikan membership yang masih aktif.
+
+#### Referensi transaksi terkait
+
+Relasi transaksi ke utang, planner, dan rekening default cicilan memakai pasangan ID household dan objek. Pembayaran cicilan mengacu ke transaksi dengan household dan utang yang sama. Pengeluaran manual kategori Cicilan tetap bisa dicatat tanpa mengaitkannya ke utang terdaftar.
+
+#### Skenario verifikasi database dan integrasi aplikasi
+
+`npm run db:verify` menjalankan uji constraint, perubahan progres draf, perhitungan koreksi saldo, dan batas periode pada PostgreSQL lokal. Skenario yang perlu sesi, permintaan API paralel, atau worker email menjadi uji integrasi ketika komponen terkait tersedia.
+
+| Skenario | Hasil yang diharapkan |
+|---|---|
+| Login ulang atau pindah perangkat setelah menyimpan langkah 4 | Progres dan saldo draf tersedia pada langkah berikutnya. |
+| Refresh Home setelah onboarding selesai | Tetap di Home. |
+| Pengguna lama menerima undangan lalu refresh atau login ulang | Buku kas undangan menjadi default. Ganti buku kas membuka buku kas pribadi dan onboarding jika belum selesai. Refresh mempertahankan pilihan sesi, login ulang membuka buku kas anggota. |
+| Dua permintaan finalisasi bersamaan | Satu aset utama, maksimal satu pengeluaran pertama, dan satu set budget per periode. |
+| Saldo input Rp950.000, pengeluaran Rp50.000 sudah termasuk | Total pemasukan Home Rp1.000.000, pengeluaran Rp50.000, arus kas bersih Rp950.000, saldo Rp950.000. |
+| Saldo input Rp950.000, pengeluaran Rp50.000 belum termasuk | Total pemasukan Home Rp950.000, pengeluaran Rp50.000, arus kas bersih Rp900.000, saldo Rp900.000. |
+| Koreksi atau hapus pengeluaran yang sudah termasuk saldo | Pengeluaran dan budget mengikuti perubahan. Saldo yang dilaporkan tetap sama. |
+| Cut-off berubah dan pengguna membuka laporan periode lama | Rentang historis tetap sama. Transaksi pada batas akhir periode masuk periode berikutnya. |
+| Email undangan gagal dikirim | Owner tetap bisa membuka Home dan mencoba kirim lagi. |
+| Worker berhenti setelah provider menerima permintaan | Klaim dapat diambil ulang dengan identitas percobaan yang sama. |
+| Id aset, planner, atau utang berasal dari household lain | Referensi ditolak. Pembayaran juga ditolak jika transaksi terhubung ke utang berbeda. |
+
+---
+
+## 3. Route & Overlay Map (`overlay-routing`)
+
+- **Routes (`src/app/`):**
+  - `/login`, `/token`, `/healthz`
+  - `/` (redirect → `/home`), `/home` (`01`), `/analytics` (`07/22/23/24/25`), `/budget` (`05/06`), `/assets` (`08/09`)
+  - `/transactions` (`11`), `/transactions/[id]` (`17`), `/notifications` (redesign `34`), `/notifications/history` (`37`), `/ai/review` (`03`), `/account`, `/account/notifications` (`38`)
+- **URL SearchParam Overlays (Tanpa folder route `page.tsx`):**
+  - Global: `?sheet=quick-input&mode=voice|scan|manual&type=expense|income|transfer` (`02/10/04/26/27`)
+  - `/analytics`: `?modal=export` (`21`)
+  - `/budget`: `?modal=configure` (`12`), `?modal=planner-form&id=...` (`13`), `?modal=planner-deposit&id=...` (`14`)
+  - `/assets`: `?modal=account-form&id=...` (`19`), `?modal=transfer` (`15` + step `28`), `?modal=debt-form&id=...` (`20`), `?modal=pay-debt&id=...` (`16`)
+  - Shared: `?modal=filter`, `?modal=confirm-delete`
+
+---
+
+## 4. Detailed Phase Checklist
+
+### Phase 0 — Repo Bootstrap, Theme Tokens & Core Shell
+- [x] Copy/adapt `.agents/skills/`, `AGENTS.md`, `biome.json`, `Dockerfile`, `.dockerignore`, `.gitignore`, `next.config.ts`, `tsconfig.json`, `package.json`
+- [x] Create `DEVELOPMENT_PLAN.md` & `.env.example`
+- [x] Install npm dependencies & verify `node_modules/next/dist/docs/`
+- [x] Configure Kasin.ID `src/theme/` (`tokens.ts`, `palette.ts`, `typography.ts`, `components.ts`, `fonts.ts`, `ThemeRegistry.tsx`). Font awal Onest, saat ini menggunakan Plus Jakarta Sans untuk evaluasi tampilan.
+- [x] Build core `src/constants/`, `src/types/`, `src/schemas/`, `src/utils/` (`generateSxStyle`, `formatCurrency`)
+- [x] Build `src/services/apiClient.ts`, `src/lib/auth.ts`, `src/proxy.ts`, `src/providers/*`
+- [x] Build base atoms & molecules (`Logo`, `StatusPill`, `AmountDisplay`, `LoadingSpinner`, `SheetGrabber`, `FormTextField`, `FormSelectField`, `SearchInput`, `EmptyState`, `PageHeader`, `Snackbar`)
+- [x] Build `MobileAppShell` template (`BottomNav`, `AiFab`, `BottomSheet`, `QuickInputSheet`, `useOverlayRoute`) + PWA `manifest.ts` + `/healthz` + `public/kasin-icon.*`
+- [x] Create starter routes (`/login`, `/home`, `/analytics`, `/budget`, `/assets`, `/transactions`, `/notifications`, `/ai/review`) so navigation & build pass cleanly
+- [x] Verify `npm run verify && npm run build`
+
+### Phase 1 — Auth, Dashboard, Riwayat & Detail Transaksi (Flow 1)
+- [x] Finalize mock dataset (`src/data/ledger.mock.ts`) with reconciled numbers across all accounts & dates
+- [x] Implement `dashboard.service.ts`, `transaction.service.ts`, `notification.service.ts`, `settings.service.ts` + TanStack Query hooks
+- [x] Build `01 - Dashboard (Home)` (Period switcher Hari/Minggu/Bulan/Tahun, Hero Net Cashflow, Privacy hide-balance toggle, AI Insight banner, 4 Kategori Group cards, Recent Transactions)
+- [x] Build `11 - Riwayat Transaksi` (Search debounce, Category filter chips, `?modal=filter` advanced filter sheet, grouped timeline list)
+- [x] Build `17 - Detail Transaksi` (Receipt itemization, OCR badge, Edit pre-filled sheet, `?modal=confirm-delete` confirmation)
+- [x] Build `18 - Notifikasi & Pengingat` (Filter tabs, Mark all read, Due reminder CTA, Notification toggles)
+- [x] Build halaman `/account` (Profil, informasi buku kas, privasi, katalog kategori, sign out). Edit nama, pendapatan dan cut-off bagi pemilik buku kas Google serta preferensi notifikasi sudah terintegrasi. Kategori kustom masih tahap lanjutan.
+- [x] Verify `npm run verify && npm run build`
+
+### Phase 2 — Multi-Asset Accounts, Unified Transfer & Cicilan (Flow 5)
+- [x] Implement `asset.service.ts` & `debt.service.ts` + Zod schemas + Query mutations updating net worth & transactions
+- [x] Build `08 - Bank List & Assets` (Total Net Worth summary, individual E-Wallet breakdown GoPay/OVO/SPay, account detail drawer)
+- [x] Build `?modal=account-form` (`19` create & edit account, `includeInNetWorth` toggle)
+- [x] Build unified `?modal=transfer` (`15` & `27` Transfer Aset + internal Account Picker step `28`)
+- [x] Build `09 - Dashboard Hutang Cicilan` (Total debt, monthly installment, DTI ratio indicator, active debt progress cards)
+- [x] Build `?modal=debt-form` (`20` create) & `?modal=pay-debt` (`16` pay installment with clear period sync rule)
+- [x] Verify `npm run verify && npm run build`
+
+### Phase 3 — Budget Bulanan & Saving Planner (Flow 4)
+- [x] Implement `budget.service.ts` (Budget Monthly & Planner) + Zod schemas + Query hooks (`useBudget.ts`)
+- [x] Build `05 - Budget Bulanan` (Realization progress, daily safe-spend indicator, 4 parent groups + sub-categories)
+- [x] Build `?modal=configure` (`12 - Atur Budget Bulanan` including sub-category limit configuration)
+- [x] Build `06 - Budget Planner` (Planner list, total allocated vs target, Saving quota banner)
+- [x] Build `?modal=planner-form` (`13` create/edit/delete target) & `?modal=planner-deposit` (`14` allocate from Saving)
+- [x] Verify `npm run verify && npm run build`
+
+### Phase 4 — Quick Input Manual & Gemini AI Voice / Scan (Flow 2)
+- [x] Install `@google/genai` & configure `src/lib/gemini.ts` + server route handlers (`/api/v1/ai/parse-voice`, `/api/v1/ai/parse-receipt`, `/api/v1/ai/insights`)
+- [x] Build `QuickInputSheet` (`?sheet=quick-input`):
+  - [x] Manual tab (`04` Pengeluaran, `26` Pemasukan, `27` Transfer terunifikasi)
+  - [x] Voice tab (`02` Mic permission prompt/denied, MediaRecorder capture, live/simulated transcript, processing & error retry)
+  - [x] Scan tab (`10` Camera permission/photo capture, receipt preview, Upload Mutasi tab/picker, OCR error fallback)
+- [x] Build `03 - AI Confirmation Review` (`/ai/review` multi-transaction editor, field correction, batch save to ledger)
+- [x] Verify `npm run verify && npm run build`
+
+### Phase 5 — Analytics Charts, Export & PWA Hardening (Flow 3 + QA)
+- [x] Finalize chart library choice (`recharts` v3.11.3 + `react-is` v19.3.1 untuk presisi anotasi & custom SVG fintech chart dengan token `useTheme()`) and install
+- [x] Build `07 / 22 / 23 / 24 / 25 - Report Cashflow` (Period switchers, Cashflow vs Masuk/Keluar charts, Date range navigator, Category comparison, AI Health Score + Gemini insight refresh)
+- [x] Build `?modal=export` (`21 - Export Laporan`: client CSV download, PDF summary generation, WhatsApp share text copy, Switch options)
+- [x] PWA & A11y audit (`OfflineBanner`, `appleWebApp` metadata, touch targets `>= 44px`, contrast WCAG AA, mobile `360px–430px` & desktop responsive frame)
+- [x] Final static verification: `npm run verify`, `npm run build` (Docker build skipped as local Docker daemon was not running)
