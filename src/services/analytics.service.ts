@@ -309,6 +309,7 @@ export const analyticsService = {
     period: PeriodScope,
     offset = 0,
     mode: WorkspaceMode = "household",
+    signal?: AbortSignal,
   ): Promise<AnalyticsReportResponse> => {
     if (mode === "household") {
       const response = await apiClient.get<AnalyticsReportResponse>(
@@ -316,6 +317,7 @@ export const analyticsService = {
         {
           baseURL: "/",
           params: { period, offset },
+          signal,
         },
       );
       return response.data;
@@ -337,6 +339,7 @@ export const analyticsService = {
       "/analytics",
       {
         params: { period, offset },
+        signal,
       },
     );
     return response.data;

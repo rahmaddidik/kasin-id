@@ -40,7 +40,12 @@ export async function queryDashboardSummary(
   try {
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     const bounds = await resolveHouseholdPeriod(client, householdId, now);
-    const budget = await queryHouseholdMonthlyBudget(client, householdId, now);
+    const budget = await queryHouseholdMonthlyBudget(
+      client,
+      householdId,
+      now,
+      bounds,
+    );
     const {
       rows: [row],
     } = await client.query<DashboardRow>(

@@ -207,11 +207,12 @@ const computePlannerOverview = (): PlannerOverviewResponse => {
 export const budgetService = {
   getMonthlyBudget: async (
     mode: WorkspaceMode = "household",
+    signal?: AbortSignal,
   ): Promise<BudgetMonthlyResponse> => {
     if (mode === "household") {
       const response = await apiClient.get<BudgetMonthlyResponse>(
         "/api/v1/budgets/monthly",
-        { baseURL: "/" },
+        { baseURL: "/", signal },
       );
       return response.data;
     }
@@ -219,8 +220,10 @@ export const budgetService = {
       return computeMonthlyBudget();
     }
 
-    const response =
-      await apiClient.get<BudgetMonthlyResponse>("/budgets/monthly");
+    const response = await apiClient.get<BudgetMonthlyResponse>(
+      "/budgets/monthly",
+      { signal },
+    );
     return response.data;
   },
 

@@ -24,11 +24,12 @@ const sumByKind = (
 export const assetService = {
   getOverview: async (
     mode: WorkspaceMode = "household",
+    signal?: AbortSignal,
   ): Promise<AssetOverviewResponse> => {
     if (mode === "household") {
       const response = await apiClient.get<AssetOverviewResponse>(
         "/api/v1/assets",
-        { baseURL: "/" },
+        { baseURL: "/", signal },
       );
       return response.data;
     }
@@ -46,7 +47,9 @@ export const assetService = {
       };
     }
 
-    const response = await apiClient.get<AssetOverviewResponse>("/assets");
+    const response = await apiClient.get<AssetOverviewResponse>("/assets", {
+      signal,
+    });
     return response.data;
   },
 

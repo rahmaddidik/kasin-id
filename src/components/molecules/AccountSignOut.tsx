@@ -10,14 +10,12 @@ import { useSnackbar } from "@/hooks/useSnackbar";
 
 // #region INTERFACE
 interface AccountSignOutProps {
-  accountPage?: boolean;
   showSwitchAccount?: boolean;
 }
 // #endregion
 
 // #region MAIN RENDER
 export function AccountSignOut({
-  accountPage = false,
   showSwitchAccount = false,
 }: AccountSignOutProps) {
   const signOut = useSignOutMutation();
@@ -45,16 +43,15 @@ export function AccountSignOut({
         </Button>
       )}
       <Button
-        variant={accountPage ? "text" : "outlined"}
-        color={accountPage ? "error" : "primary"}
-        fullWidth={accountPage}
-        size={accountPage ? "large" : "medium"}
-        sx={accountPage ? { bgcolor: "error.light" } : undefined}
+        variant="text"
+        color="error"
+        fullWidth
+        size="large"
         disabled={signOut.isPending}
         loading={signOut.isPending && signOut.variables !== "switch"}
         onClick={() => handleAction()}
       >
-        {accountPage ? "Keluar dari akun" : "Keluar"}
+        Keluar
       </Button>
     </Stack>
   );

@@ -76,8 +76,10 @@ export async function queryHouseholdMonthlyBudget(
   client: PoolClient,
   householdId: string,
   now = new Date(),
+  periodBounds?: HouseholdPeriodBounds,
 ): Promise<BudgetMonthlyResponse> {
-  const period = await resolveHouseholdPeriod(client, householdId, now);
+  const period =
+    periodBounds ?? (await resolveHouseholdPeriod(client, householdId, now));
 
   const limitRows = period.periodId
     ? (

@@ -117,7 +117,7 @@ export const usePullToRefresh = ({
           await Promise.all([
             onRefreshRef.current(),
             new Promise<void>((resolve) => {
-              window.setTimeout(resolve, 550);
+              window.setTimeout(resolve, 250);
             }),
           ]);
         } finally {

@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useAppWorkspace } from "@/providers/AppWorkspaceContext";
 import type {
   BudgetConfigureFormData,
@@ -6,19 +11,22 @@ import type {
   PlannerFormData,
 } from "@/schemas/budget.schema";
 import { budgetService } from "@/services/budget.service";
+import type { AppWorkspace } from "@/types/workspace";
 import { invalidateLedgerQueries } from "./queryInvalidation";
 import { budgetKeys } from "./queryKeys";
 
 export { budgetKeys };
 
-export const useMonthlyBudgetQuery = () => {
-  const { mode, cacheScope } = useAppWorkspace();
-
-  return useQuery({
+export const monthlyBudgetOptions = ({ mode, cacheScope }: AppWorkspace) =>
+  queryOptions({
     queryKey: budgetKeys.monthly(cacheScope),
-    queryFn: () => budgetService.getMonthlyBudget(mode),
+    queryFn: ({ signal }) => budgetService.getMonthlyBudget(mode, signal),
     enabled: cacheScope !== "unscoped",
   });
+
+export const useMonthlyBudgetQuery = () => {
+  const workspace = useAppWorkspace();
+  return useQuery(monthlyBudgetOptions(workspace));
 };
 
 export const usePlannerOverviewQuery = () => {

@@ -76,12 +76,11 @@ export const MobileAppShell = ({
   }, []);
 
   const handleRefresh = useCallback(async () => {
+    const queryKey = ledgerScopeKey(cacheScope);
+    await queryClient.cancelQueries({ queryKey });
     await queryClient.invalidateQueries({
-      queryKey: ledgerScopeKey(cacheScope),
-    });
-    await queryClient.refetchQueries({
-      queryKey: ledgerScopeKey(cacheScope),
-      type: "active",
+      queryKey,
+      refetchType: "active",
     });
   }, [cacheScope, queryClient]);
 

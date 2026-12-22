@@ -30,7 +30,7 @@ export const LoadingContentGate = ({
   chipLabel,
   compact = false,
   delayMs = 200,
-  minDurationMs = 450,
+  minDurationMs = 200,
   children,
 }: LoadingContentGateProps) => {
   const showLoading = useDelayedLoading(isLoading, {
@@ -54,7 +54,7 @@ export const LoadingContentGate = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 0.985 }}
-          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
           sx={styles.stage}
         >
           <LoadingSpinner
@@ -73,7 +73,7 @@ export const LoadingContentGate = ({
           component={motion.div}
           initial={didShowLoading ? { opacity: 0, y: 12 } : false}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           sx={styles.content}
         >
           {children}

@@ -1,23 +1,31 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useAppWorkspace } from "@/providers/AppWorkspaceContext";
 import type {
   AccountFormData,
   TransferAssetFormData,
 } from "@/schemas/asset.schema";
 import { assetService } from "@/services/asset.service";
+import type { AppWorkspace } from "@/types/workspace";
 import { invalidateLedgerQueries } from "./queryInvalidation";
 import { assetKeys } from "./queryKeys";
 
 export { assetKeys };
 
-export const useAssetOverviewQuery = () => {
-  const { mode, cacheScope } = useAppWorkspace();
-
-  return useQuery({
+export const assetOverviewOptions = ({ mode, cacheScope }: AppWorkspace) =>
+  queryOptions({
     queryKey: assetKeys.all(cacheScope),
-    queryFn: () => assetService.getOverview(mode),
+    queryFn: ({ signal }) => assetService.getOverview(mode, signal),
     enabled: cacheScope !== "unscoped",
   });
+
+export const useAssetOverviewQuery = () => {
+  const workspace = useAppWorkspace();
+  return useQuery(assetOverviewOptions(workspace));
 };
 
 export const useCreateAccountMutation = () => {

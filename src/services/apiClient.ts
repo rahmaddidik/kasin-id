@@ -14,6 +14,13 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use(async (config) => {
   if (typeof window !== "undefined" && !config.headers.Authorization) {
     try {
+      const target = new URL(apiClient.getUri(config), window.location.origin);
+      if (
+        target.origin === window.location.origin &&
+        target.pathname.startsWith("/api/v1/")
+      ) {
+        return config;
+      }
       const { getSession } = await import("next-auth/react");
       const session = await getSession();
       if (session?.accessToken) {

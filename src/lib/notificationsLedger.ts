@@ -72,13 +72,18 @@ export async function refreshNotifications(
   dueReminders: NotificationDueReminder[];
   budgetAlerts: NotificationBudgetAlert[];
 }> {
-  const settings = await readNotificationSettings(pool, userId);
-  const {
-    rows: [clock],
-  } = await pool.query<{ day: string }>(
-    "SELECT ($2::timestamptz AT TIME ZONE timezone)::date::text AS day FROM households WHERE id=$1",
-    [householdId, now],
-  );
+  const [
+    settings,
+    {
+      rows: [clock],
+    },
+  ] = await Promise.all([
+    readNotificationSettings(pool, userId),
+    pool.query<{ day: string }>(
+      "SELECT ($2::timestamptz AT TIME ZONE timezone)::date::text AS day FROM households WHERE id=$1",
+      [householdId, now],
+    ),
+  ]);
   if (!clock) return { dueReminders: [], budgetAlerts: [] };
 
   await pool.query(
@@ -89,15 +94,16 @@ export async function refreshNotifications(
     [householdId, userId],
   );
 
-  if (settings.familyActivity)
-    await refreshFamilyActivity(pool, householdId, userId, now);
-  const budgetAlerts = settings.budgetAlerts
-    ? await refreshBudgetAlerts(pool, householdId, userId, now)
-    : [];
-
-  if (settings.weeklyAiSummary) {
-    await pool.query(
-      `WITH week AS (
+  const [, budgetAlerts, , overview] = await Promise.all([
+    settings.familyActivity
+      ? refreshFamilyActivity(pool, householdId, userId, now)
+      : undefined,
+    settings.budgetAlerts
+      ? refreshBudgetAlerts(pool, householdId, userId, now)
+      : [],
+    settings.weeklyAiSummary
+      ? pool.query(
+          `WITH week AS (
          SELECT date_trunc('week',$3::timestamptz AT TIME ZONE timezone) AS starts_at,timezone FROM households WHERE id=$1
        ), totals AS (
          SELECT week.starts_at, count(t.id) AS tx_count,
@@ -116,12 +122,15 @@ export async function refreshNotifications(
               ELSE 'Pemasukan minggu lalu mencukupi pengeluaran. Tinjau alokasi saving di Analytics.' END,
          '/analytics?period=week',$3
        FROM totals WHERE tx_count>0 ON CONFLICT (id) DO NOTHING`,
-      [householdId, userId, now],
-    );
-  }
+          [householdId, userId, now],
+        )
+      : undefined,
+    settings.dueReminderH3
+      ? readHouseholdDebtOverview(pool, householdId, now)
+      : undefined,
+  ]);
 
-  if (!settings.dueReminderH3) return { dueReminders: [], budgetAlerts };
-  const overview = await readHouseholdDebtOverview(pool, householdId, now);
+  if (!overview) return { dueReminders: [], budgetAlerts };
   const candidates = overview.debts
     .flatMap((debt) => {
       if (debt.remainingPrincipal <= 0 || debt.paidTenor >= debt.totalTenor)

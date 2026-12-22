@@ -21,6 +21,7 @@ import { SummaryMetric } from "@/components/molecules/SummaryMetric";
 import { TransactionRow } from "@/components/molecules/TransactionRow";
 import { PATH } from "@/constants/paths";
 import { useDashboardQuery } from "@/hooks/queries/useDashboard";
+import { usePrefetchMainPages } from "@/hooks/queries/usePrefetchMainPages";
 import {
   useHouseholdSettingsQuery,
   useUpdateHouseholdSettings,
@@ -44,9 +45,14 @@ export const DashboardView = () => {
   const householdName = workspace.householdName ?? "Keuangan Keluarga";
   const [period, setPeriod] = useState<PeriodScope>("month");
   const { showSnackbar } = useSnackbar();
-  const { data: settings } = useHouseholdSettingsQuery();
+  const { data: settings, isFetching: settingsFetching } =
+    useHouseholdSettingsQuery();
   const updateSettings = useUpdateHouseholdSettings();
-  const { data, isLoading, isError } = useDashboardQuery(period);
+  const { data, isLoading, isError, isFetching } = useDashboardQuery(period);
+
+  usePrefetchMainPages(
+    Boolean(data && settings && !isFetching && !settingsFetching && !isError),
+  );
 
   const masked = settings?.privacyMasked ?? data?.privacyMasked ?? false;
 

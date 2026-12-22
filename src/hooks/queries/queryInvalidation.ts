@@ -45,6 +45,8 @@ export const invalidateLedgerQueries = (
   scopes: readonly LedgerQueryScope[] = ALL_LEDGER_SCOPES,
 ): void => {
   for (const key of scopes) {
-    queryClient.invalidateQueries({ queryKey: SCOPE_KEY_MAP[key](scope) });
+    const queryKey = SCOPE_KEY_MAP[key](scope);
+    void queryClient.cancelQueries({ queryKey });
+    void queryClient.invalidateQueries({ queryKey });
   }
 };

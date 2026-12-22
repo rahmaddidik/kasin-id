@@ -283,7 +283,7 @@ export function AccountView({ memberships = [] }: AccountViewProps) {
       </LoadingContentGate>
 
       <Box sx={styles.logout}>
-        <AccountSignOut accountPage showSwitchAccount={mode === "household"} />
+        <AccountSignOut showSwitchAccount={mode === "household"} />
       </Box>
     </Box>
   );
