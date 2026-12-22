@@ -30,6 +30,7 @@ export const getAppEntry = cache(async () => {
         householdName: context.householdName,
         householdId: context.householdId,
         userId: session.user.id,
+        sessionHouseholdId: session.activeHouseholdId,
         role: context.role,
         profile,
       } as const;

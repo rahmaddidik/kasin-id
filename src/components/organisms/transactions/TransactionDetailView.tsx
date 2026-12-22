@@ -25,6 +25,7 @@ import { useOverlayRoute } from "@/hooks/useOverlayRoute";
 import { useSnackbar } from "@/hooks/useSnackbar";
 import { formatRupiah } from "@/utils/formatCurrency";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { isUnavailableQueryData } from "@/utils/queryError";
 // #endregion
 
 // #region INTERFACE
@@ -40,7 +41,7 @@ export const TransactionDetailView = ({
   const router = useRouter();
   const { open, close, searchParams } = useOverlayRoute();
   const { showSnackbar } = useSnackbar();
-  const { data: tx, isLoading, isError } = useTransactionQuery(transactionId);
+  const { data: tx, isLoading, error } = useTransactionQuery(transactionId);
   const deleteMutation = useDeleteTransaction();
 
   const isDeleteOpen =
@@ -87,7 +88,7 @@ export const TransactionDetailView = ({
         label="Memuat detail transaksi..."
         subtitle="Sebentar ya, sedang mengambil rincian struk"
       >
-        {isError || !tx || !groupMeta ? (
+        {isUnavailableQueryData(error) || !tx || !groupMeta ? (
           <Alert severity="error">Transaksi tidak ditemukan.</Alert>
         ) : (
           <>

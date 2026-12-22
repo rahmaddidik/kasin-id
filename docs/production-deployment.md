@@ -1,6 +1,8 @@
 # Kasin.ID — Production Deployment Plan
 
-Status per 22 Desember 2026 — rencana, menunggu implementasi dan pengujian deployment. Lanjutan Tahap 5 dan Tahap 6 pada [Development Plan](../DEVELOPMENT_PLAN.md).
+**Status per 22 Desember 2026 — deployment MVP selesai.** Penyelesaian Tahap 5 (Undangan dan Kolaborasi Keluarga) dan Tahap 6 (Final QA & Deployment MVP) dikonfirmasi oleh pengguna. Proyek memasuki tahap Post-MVP — Maintenance & Optimization sesuai [Development Plan](../DEVELOPMENT_PLAN.md).
+
+Dokumen ini menjadi referensi deployment dan operasional. Checklist implementasi di bagian 2 merupakan catatan rencana awal beserta bukti yang sudah tercatat. Rincian hasil pengujian produksi per skenario belum dilengkapi.
 
 ## 1. Target dan arsitektur
 
@@ -39,15 +41,15 @@ flowchart TD
 
 Gunakan region Vercel Functions dan Neon yang berdekatan, dengan preferensi Singapura apabila tersedia pada kedua paket. Simpan transaksi dan hasil OCR di PostgreSQL. Media mentah bersifat sementara. Integrasi transaksi Hermes melalui WhatsApp merupakan pekerjaan lanjutan setelah MVP stabil.
 
-## 2. Tahapan implementasi
+## 2. Checklist historis implementasi
 
 ### P0 — Persiapan repository dan environment
 
-- [ ] Buat baseline commit dan remote Git private. Saat review, branch `main` belum memiliki commit. Pastikan file `.env.local`, sertifikat privat dan dump database dikecualikan dari Git dan deployment.
+- [x] Baseline commit dan remote Git tersedia. Branch `main` mengikuti `origin/main`. File environment, sertifikat privat dan dump database harus dikecualikan dari Git dan deployment.
 - [ ] Hubungkan repository ke proyek Vercel Hobby. Pilih Next.js, build dengan `npm run build`, dan gunakan versi Node.js yang didukung Vercel serta kompatibel dengan dependency project.
 - [ ] Siapkan Neon project terpisah untuk staging dan production agar preview, data uji, dan migrasi percobaan memiliki isolasi. Local development tetap memakai Docker Compose.
 - [ ] Tetapkan URL staging stabil dan URL production setelah nama proyek tersedia. Gunakan konfigurasi environment yang sesuai dengan masing-masing deployment.
-- [ ] Jalankan `npm run verify`, `npm run build`, dan seluruh pengujian database lokal sebagai baseline.
+- [x] Jalankan `npm run verify`, `npm run build`, dan seluruh pengujian database lokal sebagai baseline. Hasil QA lokal tercatat lulus pada Development Plan.
 
 ### P0 — PostgreSQL production
 
@@ -127,7 +129,7 @@ Gunakan Vercel Project Settings untuk nilai runtime dan build. Simpan rahasia da
 
 Perbarui `.env.example` serta dokumentasi database saat perubahan tooling diterapkan. Pertahankan konfigurasi lokal pada `.env.local` dan Docker Compose. Production dan staging memiliki database, secret autentikasi, kredensial provider, serta store media tersendiri.
 
-## 4. Uji penerimaan sebelum go-live
+## 4. Referensi uji penerimaan dan regresi release
 
 | Skenario | Hasil yang diharapkan |
 |---|---|
@@ -184,7 +186,7 @@ Referensi kuota: [Vercel Hobby](https://vercel.com/docs/plans/hobby), [Neon plan
 - [ ] Simpan identitas commit/deployment yang berhasil dan backup sebelum migrasi. Jika release aplikasi gagal dan skema kompatibel, kembali ke deployment sebelumnya. Untuk kegagalan skema, prioritaskan migrasi korektif atau pulihkan data ke database terpisah, verifikasi, lalu ubah koneksi production dengan mempertimbangkan transaksi baru setelah backup.
 - [ ] Siapkan prosedur fallback ke Docker/VPS bila kuota hosting atau database tidak memadai. Gunakan dump PostgreSQL standar, restore ke PostgreSQL 17, `DATABASE_URL` baru, konfigurasi OAuth yang cocok, DNS/URL, dan pindahkan scheduler setelah cutover. Lakukan satu cutover penulisan agar saldo tetap konsisten.
 
-## 6. Estimasi pengerjaan dan kriteria selesai
+## 6. Estimasi awal pengerjaan dan kriteria release
 
 | Tahap | Estimasi waktu kerja |
 |---|---:|
@@ -196,6 +198,6 @@ Referensi kuota: [Vercel Hobby](https://vercel.com/docs/plans/hobby), [Neon plan
 | Staging, release production dan QA penerimaan | 1 hari |
 | **Total estimasi** | **4–6 hari kerja** |
 
-Estimasi merupakan waktu pengerjaan, di luar waktu menunggu akses akun provider, DNS atau keputusan pemakaian AI dan data lokal. Semua item masih berstatus pending. Pilot tujuh hari berjalan setelah deployment tersedia.
+Estimasi merupakan waktu pengerjaan, di luar waktu menunggu akses akun provider, DNS atau keputusan pemakaian AI dan data lokal. Estimasi ini merupakan catatan perencanaan awal. Milestone deployment sudah selesai berdasarkan konfirmasi pengguna. Pemantauan penggunaan selama operasional berlanjut pada tahap Post-MVP.
 
-Deployment dinyatakan siap ketika checklist P0 dan release lulus, transaksi nyata dapat dilakukan owner serta anggota setelah OAuth, batas upload terpenuhi, pengiriman undangan dan retry terbukti atau penundaan email disetujui dengan tautan manual, backup dapat direstore, dan penggunaan sumber daya dipantau. Penggunaan AI dengan data keuangan nyata dilakukan setelah layanan yang sesuai siap. Catat hasil untuk setiap pengujian di tracker pengembangan.
+Untuk release berikutnya, gunakan checklist P0 dan release sebagai referensi verifikasi, pastikan transaksi nyata dapat dilakukan owner serta anggota setelah OAuth, batas upload terpenuhi, pengiriman undangan dan retry terbukti atau penundaan email disetujui dengan tautan manual, backup dapat direstore, dan penggunaan sumber daya dipantau. Penggunaan AI dengan data keuangan nyata dilakukan setelah layanan yang sesuai siap. Catat hasil untuk setiap pengujian di tracker pengembangan.

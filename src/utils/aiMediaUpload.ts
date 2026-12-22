@@ -1,10 +1,11 @@
-import { upload } from "@vercel/blob/client";
+import { type HandleUploadBody, put } from "@vercel/blob/client";
 import {
   AI_BLOB_PREFIX,
   AI_BLOB_UPLOAD_PATH,
   AI_INLINE_MAX_BYTES,
 } from "@/constants/ai";
 import type { AiParseReceiptInput } from "@/schemas/ai.schema";
+import { apiClient } from "@/services/apiClient";
 
 type ReceiptMimeType = NonNullable<AiParseReceiptInput["mimeType"]>;
 
@@ -122,9 +123,17 @@ export async function uploadAiMediaToBlob(
   const safeName =
     filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "media";
   const pathname = `${AI_BLOB_PREFIX}/${householdId}/${safeName}`;
-  const result = await upload(pathname, blob, {
+  const { data } = await apiClient.post<{ clientToken: string }>(
+    AI_BLOB_UPLOAD_PATH,
+    {
+      type: "blob.generate-client-token",
+      payload: { pathname, multipart: false, clientPayload: null },
+    } satisfies HandleUploadBody,
+    { baseURL: "/" },
+  );
+  const result = await put(pathname, blob, {
     access: "private",
-    handleUploadUrl: AI_BLOB_UPLOAD_PATH,
+    token: data.clientToken,
   });
   return result.pathname;
 }

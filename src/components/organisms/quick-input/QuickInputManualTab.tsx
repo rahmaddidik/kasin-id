@@ -17,6 +17,7 @@ import { PATH } from "@/constants/paths";
 import { useAccountsQuery } from "@/hooks/queries/useTransactions";
 import { useOverlayRoute } from "@/hooks/useOverlayRoute";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { isUnavailableQueryData } from "@/utils/queryError";
 
 // #endregion
 
@@ -28,7 +29,8 @@ type ManualEntryType = "expense" | "income" | "transfer";
 export const QuickInputManualTab = () => {
   const router = useRouter();
   const { searchParams } = useOverlayRoute();
-  const { data: accounts = [], isLoading, isError } = useAccountsQuery();
+  const { data, isLoading, isError, error } = useAccountsQuery();
+  const accounts = data ?? [];
 
   const rawType = searchParams.get(OVERLAY_PARAM.type);
   const prefillType: ManualEntryType | null =
@@ -62,7 +64,7 @@ export const QuickInputManualTab = () => {
     );
   }
 
-  if (isError) {
+  if (isUnavailableQueryData(error) || (isError && data === undefined)) {
     return (
       <Alert severity="error">
         Gagal memuat daftar rekening. Silakan tutup dan coba lagi.

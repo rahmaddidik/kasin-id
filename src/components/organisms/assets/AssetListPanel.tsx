@@ -22,6 +22,7 @@ import { useOverlayRoute } from "@/hooks/useOverlayRoute";
 import { radiusTokens } from "@/theme";
 import { formatRupiah } from "@/utils/formatCurrency";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { isUnavailableQueryData } from "@/utils/queryError";
 // #endregion
 
 // #region INTERFACE
@@ -31,7 +32,7 @@ import { generateSxStyle } from "@/utils/generateSxStyle";
 export const AssetListPanel = () => {
   const { open } = useOverlayRoute();
   const { data: settings } = useHouseholdSettingsQuery();
-  const { data, isLoading, isError } = useAssetOverviewQuery();
+  const { data, isLoading, error } = useAssetOverviewQuery();
   const masked = Boolean(settings?.privacyMasked);
 
   const bankAccounts = data
@@ -52,7 +53,7 @@ export const AssetListPanel = () => {
         label="Menyiapkan daftar aset..."
         subtitle="Memuat saldo rekening bank, investasi, dan e-wallet"
       >
-        {isError || !data ? (
+        {isUnavailableQueryData(error) || !data ? (
           <Alert severity="error">Gagal memuat daftar aset & rekening.</Alert>
         ) : (
           <>

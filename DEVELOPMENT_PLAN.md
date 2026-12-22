@@ -8,6 +8,8 @@
 
 ## 1. Progress Summary
 
+**Status per 22 Desember 2026 — MVP selesai (17/17 milestone, 100%).** Tahap aktif adalah Post-MVP — Maintenance & Optimization. Penyelesaian kolaborasi keluarga dan deployment produksi telah dikonfirmasi oleh pengguna.
+
 | Phase | Scope | Status | Verification Gate |
 |---|---|---|---|
 | **Phase 0** | Repo Bootstrap, Theme Tokens, Core Shell & Mock-Ready Infra | `[x]` Completed | `npm run verify && npm run build` |
@@ -25,12 +27,21 @@
 | **Tahap 2 Integrasi Backend** | Hutang & Cicilan | `[x]` Selesai | Migrasi 0004, `db:verify:debts`, uji regresi database, browser, `npm run verify` dan build lulus |
 | **Tahap 3 Integrasi Backend** | Gemini Voice, OCR, penyimpanan dan review transaksi AI | `[x]` Selesai | Uji Flash-Lite nyata, `db:verify:ai`, browser, regresi database, lint, typecheck dan build lulus |
 | **Tahap 4 Integrasi Backend** | Notifikasi & Pengingat | `[x]` Selesai | PostgreSQL, H-3, status baca per pengguna, preferensi, badge Home, dan uji browser sintetis lulus |
-| **Tahap 5 Integrasi Backend** | Undangan dan kolaborasi anggota keluarga | `[ ]` Implementasi, penerimaan Google nyata dan switching selesai | Migrasi 0011, regresi database, penerimaan undangan manual, dan switching browser lulus. Pengiriman email nyata dan scheduler deployment masih terbuka |
-| **Tahap 6 Integrasi Backend** | Final QA & Deployment MVP ([rencana deployment produksi](docs/production-deployment.md)) | `[ ]` QA otomatis lokal lulus, penerimaan perangkat dan deployment terbuka | 10 uji domain PostgreSQL, build, browser owner/member, dan Gemini nyata lulus. Migrasi Neon, build Vercel, uji penerimaan produksi, email nyata, dan pemulihan backup masih terbuka |
+| **Tahap 5 Integrasi Backend** | Undangan dan kolaborasi anggota keluarga | `[x]` Selesai | Migrasi 0011, regresi database, penerimaan undangan manual, dan switching browser lulus. Penyelesaian milestone dikonfirmasi pengguna |
+| **Tahap 6 Integrasi Backend** | Final QA & Deployment MVP ([rencana deployment produksi](docs/production-deployment.md)) | `[x]` Selesai | 10 uji domain PostgreSQL, build, browser owner/member, dan Gemini nyata lulus. Penyelesaian deployment produksi dikonfirmasi pengguna |
 
 ---
 
-### Final QA MVP — 22 Desember 2026
+### Post-MVP — Maintenance & Optimization
+
+- [ ] Finalisasi optimasi loading dan navigasi antar halaman, termasuk prefetch Analytics, Budget dan Asset.
+- [ ] Validasi invalidasi cache, pembatalan request, pull-to-refresh, dan sign out.
+- [ ] Validasi optimasi query dashboard, budget dan notifikasi.
+- [ ] Jalankan build dan uji regresi browser setelah optimasi selesai.
+
+Lint dan TypeScript lulus pada pemeriksaan working tree 22 Desember 2026. Perubahan optimasi masih dalam pengerjaan.
+
+### Final QA MVP — 22 Desember 2026 (catatan pengujian lokal)
 
 Pengujian lokal memakai build produksi Next.js, Chromium, sesi Google sintetis owner/member pada satu buku kas, dan satu owner pada buku kas terpisah. Data uji dibuat dalam skema PostgreSQL sementara dengan migrasi 0001–0011. Skema dihapus setelah setiap pengujian. Audio, gambar struk, dan PDF mutasi dibuat khusus untuk QA.
 
@@ -57,7 +68,7 @@ Perbaikan QA yang sudah diterapkan dan diverifikasi:
 - Sesuaikan pesan offline dengan kebutuhan koneksi ledger PostgreSQL.
 - CSV mengikuti batas awal, akhir eksklusif, dan waktu pengambilan data laporan Analytics dari server, termasuk periode historis dan cut-off keluarga. Ekspor menunggu query yang diperlukan dan melaporkan kegagalan clipboard. Regresi batas waktu ditambahkan ke pengujian Budget/Analytics.
 
-Gate sebelum deployment:
+Checklist historis sebelum deployment (rincian bukti per skenario belum diperbarui saat milestone dikonfirmasi selesai):
 
 1. [ ] Uji penerimaan menggunakan akun Google owner dan member nyata pada build terbaru, termasuk login ulang, kolaborasi, dan pengaturan privasi.
 2. [ ] Uji penerimaan pada perangkat Android/iOS untuk instalasi PWA, izin mikrofon/kamera, serta keyboard dan pembaca layar. Pengujian Gemini lokal telah memakai media sintetis yang dikirim ke provider asli.
@@ -70,7 +81,7 @@ Gate sebelum deployment:
 - Pengujian manual pengguna pada 21 Desember membuktikan penerimaan tautan undangan melalui Google asli dan akses anggota tanpa onboarding. Login ulang membuka onboarding karena default lama masih menunjuk buku kas pribadi yang belum selesai.
 - Keputusan produk: penerima undangan (pengguna baru maupun lama) memakai household anggota sebagai default. Akun tetap dapat mempunyai household owner. Akun & Pengaturan menampilkan Ganti buku kas; anggota tanpa buku kas pribadi dapat membuatnya secara eksplisit. Pilihan buku kas hanya berlaku di sesi aktif, termasuk saat refresh. Login biasa kembali ke household default. Saat buku kas pribadi masih berupa draf, pemilihan owner membuka onboarding dan pengguna dapat kembali ke buku kas anggota.
 - Migrasi 0011 memperbaiki default household pengguna yang sudah menerima undangan. PostgreSQL lokal memperbarui satu akun terdampak. Pemilihan membership diverifikasi di server; pembuatan buku kas pribadi yang bersamaan menghasilkan satu household. Seluruh migrasi 0001–0011, sepuluh pengujian database domain, lint, typecheck dan build lulus. Chromium mobile dengan sesi Google sintetis akun uji membuktikan default anggota, pemilihan owner, onboarding, refresh pemilihan owner, kembali ke anggota dan sesi aktif yang benar.
-- Pengujian email provider nyata dan penjadwalan worker pada URL publik masih terbuka. Pengiriman melalui tautan manual sudah terbukti berhasil.
+- Pada saat pengujian lokal, pengiriman melalui tautan manual sudah terbukti berhasil. Penyelesaian milestone kolaborasi keluarga kemudian dikonfirmasi pengguna.
 
 ### Redesign Notification Center 21 Desember 2026
 
@@ -269,7 +280,7 @@ Pengujian Gemini memakai audio dan gambar buatan tanpa catatan keuangan pengguna
 
 Rancangan ini mengikuti halaman **03. Onboarding MVP** di [FigCraft](docs/kasin-id.figcraft), dengan [DBML](docs/database-schema.dbml) dan [diagram](docs/database-design.drawio) sebagai acuan skema. Cara menjalankan PostgreSQL lokal dan migrasinya ada di [panduan database](database/README.md).
 
-Login Google membuka `/onboarding` pada langkah yang tersimpan atau `/home` jika onboarding selesai. `/account` membuka halaman Akun & Pengaturan dalam layout aplikasi setelah onboarding selesai. Langkah terakhir menyelesaikan aset, budget, dan pengeluaran pilihan dalam satu transaksi PostgreSQL. Dari layar Selesai, pengguna membuka dashboard Home yang menampilkan arus kas, empat kategori budget, dan transaksi terbaru. Undangan yang diminta tersimpan di antrean. Worker email sudah tersedia melalui `npm run invitations:deliver`. Pengiriman nyata menunggu konfigurasi provider dan penjadwalan worker pada lingkungan deployment.
+Login Google membuka `/onboarding` pada langkah yang tersimpan atau `/home` jika onboarding selesai. `/account` membuka halaman Akun & Pengaturan dalam layout aplikasi setelah onboarding selesai. Langkah terakhir menyelesaikan aset, budget, dan pengeluaran pilihan dalam satu transaksi PostgreSQL. Dari layar Selesai, pengguna membuka dashboard Home yang menampilkan arus kas, empat kategori budget, dan transaksi terbaru. Undangan yang diminta tersimpan di antrean. Worker email sudah tersedia melalui `npm run invitations:deliver`. Konfigurasi pengiriman email dan penjadwalan worker mengikuti [panduan deployment produksi](docs/production-deployment.md).
 
 #### Sesi, keanggotaan, dan tujuan setelah login
 
@@ -415,3 +426,16 @@ Relasi transaksi ke utang, planner, dan rekening default cicilan memakai pasanga
 - [x] Build `?modal=export` (`21 - Export Laporan`: client CSV download, PDF summary generation, WhatsApp share text copy, Switch options)
 - [x] PWA & A11y audit (`OfflineBanner`, `appleWebApp` metadata, touch targets `>= 44px`, contrast WCAG AA, mobile `360px–430px` & desktop responsive frame)
 - [x] Final static verification: `npm run verify`, `npm run build` (Docker build skipped as local Docker daemon was not running)
+
+### Phase 6 — Persistent Cache & Household Synchronization
+
+- [x] Simpan hasil query ledger yang berhasil di IndexedDB dengan retensi 24 jam dan versi format cache. Pulihkan setelah autentikasi dan verifikasi household di server, menggunakan identitas user, household dan role. Cache demo tetap in-memory dan data undangan dikecualikan dari penyimpanan persisten.
+- [x] Pertahankan konten saat background revalidation, aktifkan refetch on focus/reconnect, dan hapus cache persisten saat logout atau pergantian household.
+- [x] Migrasi 0012–0013 mencatat revision household pada akhir transaksi PostgreSQL. Endpoint `/api/v1/sync` memeriksa revision setiap lima detik melalui pool database, mengirim event SSE saat berubah, dan memvalidasi membership serta role. Event menginvalidasi query ledger aktif, termasuk notifikasi dan unread count.
+- [x] SSE aktif saat aplikasi terlihat dan online, memperbarui koneksi setiap 50 detik, serta menggunakan refetch setiap 30 detik saat koneksi gagal. Query yang dipulihkan selalu direvalidasi; data terakhir dipertahankan jika kegagalan refetch bersifat sementara.
+- [x] Pengujian lokal dengan skema PostgreSQL sementara dan Chrome headless memakai sesi sintetis owner/member membuktikan cache IndexedDB pada refresh dengan API diblokir, transaksi anggota muncul otomatis di perangkat owner, notifikasi aktivitas diperbarui, penolakan SSE untuk household lain, dan penghapusan cache saat logout. Pengujian Notification Center, lint, typecheck dan build produksi lulus.
+- [x] Review sebelum commit: pertahankan mutation pergantian akun/household hingga redirect selesai, gunakan satu konstanta retensi cache, dan hapus snapshot/query kedaluwarsa dari IndexedDB ketika restore. Request ledger membawa identitas user, household dan role dari workspace terverifikasi. Server menolak identitas lama dengan status 409 dan SSE mengirim event perubahan akses ketika reconnect. Regresi browser dua household membuktikan switching, cabut akses, penolakan baca/tulis dengan identitas lama, recovery ke household default tanpa redirect loop, dan expiry cache. Lint, typecheck dan build produksi lulus.
+- [x] Migrasi 0012–0013 diterapkan pada Neon production pada 22 Desember 2026. Verifikasi skema remote lulus.
+- [ ] Deploy aplikasi dan uji SSE di hosting produksi.
+
+Cache persisten tersedia setelah server memverifikasi sesi. Shell household menunggu restore IndexedDB pada hydration agar query awal memakai snapshot yang sesuai dan menghindari flash konten. Startup PWA sepenuhnya offline dan Web Push ketika aplikasi ditutup berada di luar cakupan fase ini.

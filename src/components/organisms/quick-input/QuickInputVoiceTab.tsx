@@ -9,7 +9,7 @@ import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
 import Fab from "@mui/material/Fab";
 import Typography from "@mui/material/Typography";
-import { ImageUp, Mic, ReceiptText, Square } from "lucide-react";
+import { ImageUp, Mic, ReceiptText, Sparkles, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -104,6 +104,11 @@ export const QuickInputVoiceTab = ({
     form.setValue("transcript", "");
     void startRecording();
   };
+
+  const isProcessing =
+    isUploadingBlob ||
+    parseVoiceMutation.isPending ||
+    form.formState.isSubmitting;
 
   const handleProcessAi = async (values: VoiceInputFormData) => {
     setUploadError(null);
@@ -325,21 +330,28 @@ export const QuickInputVoiceTab = ({
           <Button
             type="submit"
             form="quick-input-voice-form"
-            variant="contained"
+            variant={isProcessing ? "aiProcessing" : "contained"}
             color="primary"
             size="large"
             fullWidth
+            loading={isProcessing}
+            loadingPosition="start"
+            loadingIndicator={
+              <Sparkles
+                size={sizeTokens.iconSize}
+                role="progressbar"
+                aria-label="Sedang memproses"
+              />
+            }
+            aria-busy={isProcessing}
             disabled={
-              isUploadingBlob ||
-              parseVoiceMutation.isPending ||
-              form.formState.isSubmitting ||
               ["starting", "listening", "stopping"].includes(voiceState) ||
               (!transcript.trim() && !audioBase64 && !audioBlob)
             }
           >
             {isUploadingBlob
               ? "Mengunggah rekaman..."
-              : parseVoiceMutation.isPending
+              : isProcessing
                 ? "Memproses dengan Kasin.ID..."
                 : "Proses dengan Kasin.ID"}
           </Button>

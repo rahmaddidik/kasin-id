@@ -24,6 +24,7 @@ import { radiusTokens, sizeTokens } from "@/theme";
 import type { PlannerIconKey } from "@/types/domain";
 import { formatRupiah } from "@/utils/formatCurrency";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { isUnavailableQueryData } from "@/utils/queryError";
 
 // #endregion
 
@@ -64,7 +65,7 @@ const PLANNER_ACCENT_MAP: Record<
 export const BudgetPlannerPanel = () => {
   const { open } = useOverlayRoute();
   const { data: settings } = useHouseholdSettingsQuery();
-  const { data, isLoading, isError } = usePlannerOverviewQuery();
+  const { data, isLoading, error } = usePlannerOverviewQuery();
   const masked = Boolean(settings?.privacyMasked);
 
   return (
@@ -75,7 +76,7 @@ export const BudgetPlannerPanel = () => {
         label="Menyiapkan target planner..."
         subtitle="Mengambil progres tabungan & dana tujuan keluarga"
       >
-        {isError || !data ? (
+        {isUnavailableQueryData(error) || !data ? (
           <Alert severity="error">Gagal memuat target planner.</Alert>
         ) : (
           <>

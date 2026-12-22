@@ -33,6 +33,7 @@ import {
   defaultNotificationFilter,
   notificationDateRange,
 } from "@/utils/notificationFilters";
+import { isUnavailableQueryData } from "@/utils/queryError";
 // #endregion
 
 // #region INTERFACE
@@ -61,6 +62,7 @@ export function NotificationHistoryView() {
     data,
     isLoading,
     isError,
+    error,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -133,7 +135,7 @@ export function NotificationHistoryView() {
         compact
         label="Memuat riwayat notifikasi..."
       >
-        {isError && !data ? (
+        {isUnavailableQueryData(error) || (isError && !data) ? (
           <Alert severity="error">Gagal memuat riwayat notifikasi.</Alert>
         ) : (
           <>

@@ -19,6 +19,7 @@ import { useSnackbar } from "@/hooks/useSnackbar";
 import { sizeTokens } from "@/theme/tokens";
 import type { NotificationSettings } from "@/types/domain";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { isUnavailableQueryData } from "@/utils/queryError";
 // #endregion
 
 // #region INTERFACE
@@ -26,7 +27,7 @@ import { generateSxStyle } from "@/utils/generateSxStyle";
 
 // #region MAIN RENDER
 export function NotificationSettingsView() {
-  const { data, isLoading, isError } = useNotificationSettingsQuery();
+  const { data, isLoading, error } = useNotificationSettingsQuery();
   const update = useUpdateNotificationSettings();
   const { showSnackbar } = useSnackbar();
   const change = (key: keyof NotificationSettings, checked: boolean) =>
@@ -45,7 +46,7 @@ export function NotificationSettingsView() {
         label="Memuat preferensi..."
         compact
       >
-        {isError || !data ? (
+        {isUnavailableQueryData(error) || !data ? (
           <Alert severity="error">Gagal memuat preferensi notifikasi.</Alert>
         ) : (
           <>

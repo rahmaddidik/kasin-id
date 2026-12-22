@@ -32,7 +32,7 @@ import { sizeTokens } from "@/theme";
 import type { PeriodScope } from "@/types/domain";
 import { formatCashflowStatusPill } from "@/utils/cashflow";
 import { generateSxStyle } from "@/utils/generateSxStyle";
-
+import { isUnavailableQueryData } from "@/utils/queryError";
 // #endregion
 
 // #region INTERFACE
@@ -48,7 +48,8 @@ export const DashboardView = () => {
   const { data: settings, isFetching: settingsFetching } =
     useHouseholdSettingsQuery();
   const updateSettings = useUpdateHouseholdSettings();
-  const { data, isLoading, isError, isFetching } = useDashboardQuery(period);
+  const { data, isLoading, error, isError, isFetching } =
+    useDashboardQuery(period);
 
   usePrefetchMainPages(
     Boolean(data && settings && !isFetching && !settingsFetching && !isError),
@@ -100,7 +101,7 @@ export const DashboardView = () => {
         label="Menyiapkan ringkasan..."
         subtitle="Memuat cashflow, kategori, dan transaksi terbaru"
       >
-        {isError || !data ? (
+        {isUnavailableQueryData(error) || !data ? (
           <Alert severity="error">
             Gagal memuat ringkasan cashflow. Silakan coba muat ulang.
           </Alert>

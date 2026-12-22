@@ -1,12 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { signIn, signOut } from "next-auth/react";
 import { PATH } from "@/constants/paths";
+import { WORKSPACE_TRANSITION_KEY } from "@/constants/workspace";
 import { clearAiReviewResult } from "@/lib/aiReviewStore";
+import { clearPersistedQueryCache } from "@/lib/queryCacheStorage";
 
 export const useSignOutMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: WORKSPACE_TRANSITION_KEY,
     mutationFn: async (action?: "switch") => {
       const result = await signOut({
         callbackUrl: PATH.login,
@@ -16,17 +19,19 @@ export const useSignOutMutation = () => {
         throw new Error("Sign out failed");
       }
       clearAiReviewResult();
-      queryClient.clear();
+      await queryClient.cancelQueries();
+      queryClient.getQueryCache().clear();
+      await clearPersistedQueryCache();
       if (action === "switch") {
         try {
           await signIn("google", { callbackUrl: PATH.onboarding });
-          return;
         } catch {
           window.location.replace(PATH.login);
-          return;
         }
+      } else {
+        window.location.replace(PATH.login);
       }
-      window.location.replace(PATH.login);
+      return new Promise<never>(() => undefined);
     },
   });
 };

@@ -6,11 +6,11 @@ import {
   AI_MAX_MEDIA_BYTES,
 } from "@/constants/ai";
 import { isHouseholdBlobPathname } from "@/lib/aiBlobPath";
-import { getAppEntry } from "@/lib/appEntry";
+import { resolveHomeApiEntry } from "@/lib/apiEntry";
 
 export const maxDuration = 30;
 
-export async function POST(request: Request): Promise<NextResponse> {
+export async function POST(request: Request): Promise<Response> {
   if (!process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
     return NextResponse.json(
       {
@@ -32,17 +32,26 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   try {
+    if (body.type === "blob.generate-client-token") {
+      const resolved = await resolveHomeApiEntry();
+      if (!resolved.ok) return resolved.response;
+      if (
+        !isHouseholdBlobPathname(
+          body.payload.pathname,
+          resolved.entry.householdId,
+        )
+      ) {
+        return NextResponse.json(
+          { message: "Path unggahan tidak valid." },
+          { status: 400 },
+        );
+      }
+    }
+
     const jsonResponse = await handleUpload({
       body,
       request,
-      onBeforeGenerateToken: async (pathname) => {
-        const entry = await getAppEntry();
-        if (entry.kind !== "home") {
-          throw new Error("UNAUTHORIZED");
-        }
-        if (!isHouseholdBlobPathname(pathname, entry.householdId)) {
-          throw new Error("INVALID_PATH");
-        }
+      onBeforeGenerateToken: async () => {
         return {
           allowedContentTypes: [
             ...AI_IMAGE_MIME_TYPES,
@@ -58,17 +67,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
 
     return NextResponse.json(jsonResponse);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message === "UNAUTHORIZED") {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
-    if (message === "INVALID_PATH") {
-      return NextResponse.json(
-        { message: "Path unggahan tidak valid." },
-        { status: 400 },
-      );
-    }
+  } catch {
     return NextResponse.json(
       { message: "Gagal menyiapkan unggahan media." },
       { status: 400 },

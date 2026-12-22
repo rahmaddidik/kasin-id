@@ -1,16 +1,13 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useRef,
-} from "react";
-import { PATH } from "@/constants/paths";
+import { createContext, type ReactNode, useContext, useEffect } from "react";
+import { WORKSPACE_TRANSITION_KEY } from "@/constants/workspace";
+import { useHouseholdSync } from "@/hooks/queries/useHouseholdSync";
+import { notifyWorkspaceChanged } from "@/lib/workspaceRequest";
 import type { AppWorkspace } from "@/types/workspace";
+import { workspaceIdentity } from "@/utils/workspaceIdentity";
 
 const DEFAULT_WORKSPACE: AppWorkspace = {
   mode: "household",
@@ -28,35 +25,30 @@ export const AppWorkspaceProvider = ({
   workspace,
   children,
 }: AppWorkspaceProviderProps) => {
-  const queryClient = useQueryClient();
-  const { data: session } = useSession();
-  const prevScopeRef = useRef(workspace.cacheScope);
+  const { data: session, status } = useSession();
+  const transitioning =
+    useIsMutating({ mutationKey: WORKSPACE_TRANSITION_KEY }) > 0;
+  const sessionMismatch =
+    workspace.mode === "household" &&
+    (status === "unauthenticated" ||
+      (status === "authenticated" &&
+        (session?.user?.id !== workspace.userId ||
+          session?.activeHouseholdId !== workspace.sessionHouseholdId)));
+  const identity = workspaceIdentity(
+    workspace.userId,
+    workspace.householdId,
+    workspace.role,
+  );
+  useHouseholdSync(
+    sessionMismatch || transitioning ? DEFAULT_WORKSPACE : workspace,
+  );
 
   useEffect(() => {
-    const previousScope = prevScopeRef.current;
-    if (previousScope !== workspace.cacheScope) {
-      void queryClient.cancelQueries({
-        queryKey: ["ledger", previousScope],
-      });
-      queryClient.removeQueries({
-        queryKey: ["ledger", previousScope],
-      });
-      prevScopeRef.current = workspace.cacheScope;
-    }
-  }, [queryClient, workspace.cacheScope]);
+    if (sessionMismatch && !transitioning && identity)
+      notifyWorkspaceChanged(identity);
+  }, [identity, sessionMismatch, transitioning]);
 
-  useEffect(() => {
-    if (
-      workspace.mode === "household" &&
-      session?.authProvider === "google" &&
-      session.activeHouseholdId &&
-      session.activeHouseholdId !== workspace.householdId
-    ) {
-      void queryClient.cancelQueries();
-      queryClient.clear();
-      window.location.replace(PATH.home);
-    }
-  }, [queryClient, session, workspace.mode, workspace.householdId]);
+  if (sessionMismatch) return null;
 
   return (
     <AppWorkspaceContext.Provider value={workspace}>

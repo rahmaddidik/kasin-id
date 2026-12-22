@@ -42,6 +42,7 @@ import { sizeTokens } from "@/theme/tokens";
 import type { HouseholdMembership } from "@/types/workspace";
 import { formatRupiah } from "@/utils/formatCurrency";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { isUnavailableQueryData } from "@/utils/queryError";
 
 // #endregion
 
@@ -54,7 +55,7 @@ interface AccountViewProps {
 // #region MAIN RENDER
 export function AccountView({ memberships = [] }: AccountViewProps) {
   const { mode, profile, role, householdId } = useAppWorkspace();
-  const { data: settings, isLoading, isError } = useHouseholdSettingsQuery();
+  const { data: settings, isLoading, error } = useHouseholdSettingsQuery();
   const { data: assets, isPending: assetsPending } = useAssetOverviewQuery();
   const updateSettings = useUpdateHouseholdSettings();
   const { showSnackbar } = useSnackbar();
@@ -102,7 +103,7 @@ export function AccountView({ memberships = [] }: AccountViewProps) {
         compact
         label="Memuat pengaturan..."
       >
-        {isError || !settings ? (
+        {isUnavailableQueryData(error) || !settings ? (
           <Alert severity="error">Gagal memuat pengaturan buku kas.</Alert>
         ) : (
           <>

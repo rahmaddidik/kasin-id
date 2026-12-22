@@ -111,9 +111,34 @@ test("Notification Center groups family activity, respects preferences, and pagi
       { operasional: 100000, cicilan: 0, pendidikan: 0, saving: 0 },
       now,
     );
+    const revision = async (householdId) => {
+      const result = await pool.query(
+        "SELECT revision FROM household_sync_revisions WHERE household_id = $1",
+        [householdId],
+      );
+      return BigInt(result.rows[0]?.revision ?? 0);
+    };
+    const otherRevision = await revision(member.householdId);
+    const beforeOwner = await revision(owner.householdId);
+    const rollbackClient = await pool.connect();
+    try {
+      await rollbackClient.query("BEGIN");
+      await rollbackClient.query(
+        "UPDATE accounts SET balance = balance + 1 WHERE id = $1",
+        [account.id],
+      );
+      await rollbackClient.query("ROLLBACK");
+    } finally {
+      rollbackClient.release();
+    }
+    assert.equal(await revision(owner.householdId), beforeOwner);
     await record(owner.userId, 10000, "Catatan sendiri");
+    assert.ok((await revision(owner.householdId)) > beforeOwner);
+    const beforeMember = await revision(owner.householdId);
     await record(member.userId, 35000, "Makan");
     await record(member.userId, 35000, "Bensin");
+    assert.ok((await revision(owner.householdId)) > beforeMember);
+    assert.equal(await revision(member.householdId), otherRevision);
     const current = () =>
       listNotifications(
         pool,
@@ -133,12 +158,14 @@ test("Notification Center groups family activity, respects preferences, and pagi
     assert.ok(
       first[0].items.some((item) => item.title.includes("mendekati batas")),
     );
+    const beforeRead = await revision(owner.householdId);
     await markNotificationsRead(
       pool,
       owner.householdId,
       owner.userId,
       grouped[0].id,
     );
+    assert.ok((await revision(owner.householdId)) > beforeRead);
     assert.equal(
       (await current()).items.find((item) => item.id === grouped[0].id).unread,
       false,

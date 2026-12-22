@@ -26,6 +26,7 @@ import { useAppWorkspace } from "@/providers/AppWorkspaceContext";
 import { sizeTokens } from "@/theme/tokens";
 import { getReferenceNow } from "@/utils/dateFormat";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { isUnavailableQueryData } from "@/utils/queryError";
 // #endregion
 
 // #region INTERFACE
@@ -37,7 +38,7 @@ export function NotificationsView() {
   const { data: householdSettings } = useHouseholdSettingsQuery();
   const { showSnackbar } = useSnackbar();
   const [readStatus, setReadStatus] = useState<"all" | "unread">("all");
-  const { data, isLoading, isError } = useNotificationsQuery({
+  const { data, isLoading, error } = useNotificationsQuery({
     view: "recent",
     readStatus,
   });
@@ -80,7 +81,7 @@ export function NotificationsView() {
         compact
         label="Memuat notifikasi..."
       >
-        {isError || !data ? (
+        {isUnavailableQueryData(error) || !data ? (
           <Alert severity="error">Gagal memuat notifikasi.</Alert>
         ) : (
           <>

@@ -26,6 +26,7 @@ import { radiusTokens } from "@/theme";
 import type { CategoryGroupKey } from "@/types/domain";
 import { formatRupiah } from "@/utils/formatCurrency";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { isUnavailableQueryData } from "@/utils/queryError";
 
 // #endregion
 
@@ -42,7 +43,7 @@ const CATEGORY_ICON_MAP: Record<CategoryGroupKey, ReactNode> = {
 export const BudgetMonthlyPanel = () => {
   const { open } = useOverlayRoute();
   const { data: settings } = useHouseholdSettingsQuery();
-  const { data, isLoading, isError } = useMonthlyBudgetQuery();
+  const { data, isLoading, error } = useMonthlyBudgetQuery();
   const masked = Boolean(settings?.privacyMasked);
 
   const allocation =
@@ -58,7 +59,7 @@ export const BudgetMonthlyPanel = () => {
         label="Menyiapkan budget bulanan..."
         subtitle="Menyinkronkan realisasi dan batas aman harian"
       >
-        {isError || !data ? (
+        {isUnavailableQueryData(error) || !data ? (
           <Alert severity="error">Gagal memuat budget bulanan.</Alert>
         ) : (
           <>

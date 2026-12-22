@@ -29,6 +29,7 @@ import type { CategoryGroupKey } from "@/types/domain";
 import { formatShortMonthYear, getReferenceNow } from "@/utils/dateFormat";
 import { formatRupiah } from "@/utils/formatCurrency";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { isUnavailableQueryData } from "@/utils/queryError";
 
 // #endregion
 
@@ -76,7 +77,7 @@ export const TransactionsView = () => {
   const { data: settings } = useHouseholdSettingsQuery();
   const masked = Boolean(settings?.privacyMasked);
 
-  const { data, isLoading, isError } = useTransactionsQuery({
+  const { data, isLoading, error } = useTransactionsQuery({
     search: debouncedSearch,
     categoryGroup,
     type: advancedFilter.type,
@@ -144,7 +145,7 @@ export const TransactionsView = () => {
         label="Memuat riwayat transaksi..."
         subtitle="Mengambil catatan pemasukan & pengeluaran keluarga"
       >
-        {isError || !data ? (
+        {isUnavailableQueryData(error) || !data ? (
           <Alert severity="error">Gagal memuat daftar transaksi.</Alert>
         ) : (
           <>

@@ -22,6 +22,7 @@ import { useOverlayRoute } from "@/hooks/useOverlayRoute";
 import { radiusTokens } from "@/theme";
 import { formatRupiah } from "@/utils/formatCurrency";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { isUnavailableQueryData } from "@/utils/queryError";
 // #endregion
 
 // #region INTERFACE
@@ -31,7 +32,7 @@ import { generateSxStyle } from "@/utils/generateSxStyle";
 export const DebtDashboardPanel = () => {
   const { open } = useOverlayRoute();
   const { data: settings } = useHouseholdSettingsQuery();
-  const { data, isLoading, isError } = useDebtOverviewQuery();
+  const { data, isLoading, error } = useDebtOverviewQuery();
   const masked = Boolean(settings?.privacyMasked);
 
   const hasIncome = (data?.monthlyIncome ?? 0) > 0;
@@ -45,7 +46,7 @@ export const DebtDashboardPanel = () => {
         label="Menyiapkan data cicilan..."
         subtitle="Menghitung sisa hutang, tenor, dan rasio DTI"
       >
-        {isError || !data ? (
+        {isUnavailableQueryData(error) || !data ? (
           <Alert severity="error">Gagal memuat ringkasan cicilan.</Alert>
         ) : (
           <>

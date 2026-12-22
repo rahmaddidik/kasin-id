@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { z } from "zod";
 import { AI_MAX_MEDIA_BYTES } from "@/constants/ai";
-import { getAppEntry } from "@/lib/appEntry";
+import { resolveWorkspaceApiEntry } from "@/lib/apiEntry";
 import { getSessionServer } from "@/lib/auth";
 import { FEATURE_UNAVAILABLE_CODE } from "@/utils/featureAvailability";
 
@@ -21,7 +21,9 @@ export async function parseAuthenticatedAiRequest<T>(
     }
   | { ok: false; response: NextResponse }
 > {
-  const entry = await getAppEntry();
+  const resolved = await resolveWorkspaceApiEntry();
+  if (!resolved.ok) return resolved;
+  const { entry } = resolved;
   if (entry.kind === "login") {
     return {
       ok: false,

@@ -8,7 +8,7 @@ import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CircularProgress from "@mui/material/CircularProgress";
 import Typography from "@mui/material/Typography";
-import { ImageUp, ReceiptText } from "lucide-react";
+import { ImageUp, ReceiptText, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -27,7 +27,7 @@ import {
   type ScanInputFormData,
   scanInputFormSchema,
 } from "@/schemas/ai.schema";
-import { radiusTokens } from "@/theme";
+import { radiusTokens, sizeTokens } from "@/theme";
 import { uploadAiMediaToBlob } from "@/utils/aiMediaUpload";
 import { canUseMock } from "@/utils/featureAvailability";
 import { generateSxStyle } from "@/utils/generateSxStyle";
@@ -104,6 +104,11 @@ export const QuickInputScanTab = ({
   useEffect(() => {
     form.setValue("mode", initialScanMode);
   }, [initialScanMode, form]);
+
+  const isProcessing =
+    isUploadingBlob ||
+    parseReceiptMutation.isPending ||
+    form.formState.isSubmitting;
 
   const handleProcessScan = async (values: ScanInputFormData) => {
     setUploadError(null);
@@ -334,14 +339,21 @@ export const QuickInputScanTab = ({
           <Button
             type="submit"
             form="quick-input-scan-form"
-            variant="contained"
+            variant={isProcessing ? "aiProcessing" : "contained"}
             color="primary"
             size="large"
             fullWidth
+            loading={isProcessing}
+            loadingPosition="start"
+            loadingIndicator={
+              <Sparkles
+                size={sizeTokens.iconSize}
+                role="progressbar"
+                aria-label="Sedang memproses"
+              />
+            }
+            aria-busy={isProcessing}
             disabled={
-              isUploadingBlob ||
-              parseReceiptMutation.isPending ||
-              form.formState.isSubmitting ||
               isReading ||
               cameraStatus === "active" ||
               (!isMock &&
@@ -352,7 +364,7 @@ export const QuickInputScanTab = ({
           >
             {isUploadingBlob
               ? "Mengunggah dokumen..."
-              : parseReceiptMutation.isPending
+              : isProcessing
                 ? "Memindai dengan Kasin.ID..."
                 : "Scan & Proses dengan Kasin.ID"}
           </Button>

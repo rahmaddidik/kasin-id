@@ -4,8 +4,11 @@ export interface AppWorkspace {
   mode: WorkspaceMode;
   cacheScope: string;
   householdId?: string;
+  userId?: string;
+  sessionHouseholdId?: string;
   householdName?: string;
   role?: "owner" | "member";
+  revision?: string;
   profile?: {
     name?: string | null;
     email?: string | null;

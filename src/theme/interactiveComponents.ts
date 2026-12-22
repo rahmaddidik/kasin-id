@@ -1,5 +1,10 @@
 import type { AppComponents } from "./components";
-import { elevationTokens, radiusTokens, sizeTokens } from "./tokens";
+import {
+  elevationTokens,
+  gradientTokens,
+  radiusTokens,
+  sizeTokens,
+} from "./tokens";
 
 declare module "@mui/material/Button" {
   interface ButtonPropsVariantOverrides {
@@ -8,6 +13,7 @@ declare module "@mui/material/Button" {
     actionCard: true;
     content: true;
     pillAction: true;
+    aiProcessing: true;
   }
 }
 
@@ -28,6 +34,37 @@ declare module "@mui/material/Fab" {
 export const interactiveButtonVariants: NonNullable<
   NonNullable<AppComponents["MuiButton"]>["variants"]
 > = [
+  {
+    props: { variant: "aiProcessing" },
+    style: ({ theme }) => ({
+      "&.MuiButton-loading.Mui-disabled": {
+        background: gradientTokens.fluidProgress,
+        backgroundSize: "200% 100%",
+        color: theme.palette.primary.contrastText,
+        boxShadow: elevationTokens.aiGlow,
+        animation: "kasinAiProcessing 2.4s ease-in-out infinite",
+      },
+      "& .MuiButton-loadingIndicator": {
+        color: "inherit",
+      },
+      "& .MuiButton-loadingIndicator > *": {
+        animation: "kasinAiSparkles 1.8s ease-in-out infinite",
+      },
+      "@keyframes kasinAiProcessing": {
+        "0%, 100%": { backgroundPosition: "0% 50%" },
+        "50%": { backgroundPosition: "100% 50%" },
+      },
+      "@keyframes kasinAiSparkles": {
+        "0%, 100%": { transform: "scale(0.85) rotate(-10deg)", opacity: 0.8 },
+        "50%": { transform: "scale(1.1) rotate(10deg)", opacity: 1 },
+      },
+      "@media (prefers-reduced-motion: reduce)": {
+        "&.MuiButton-loading.Mui-disabled, & .MuiButton-loadingIndicator > *": {
+          animation: "none",
+        },
+      },
+    }),
+  },
   {
     props: { variant: "compact" },
     style: ({ theme }) => ({

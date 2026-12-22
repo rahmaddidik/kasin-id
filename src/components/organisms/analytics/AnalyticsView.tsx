@@ -25,6 +25,7 @@ import { useSnackbar } from "@/hooks/useSnackbar";
 import { sizeTokens } from "@/theme/tokens";
 import type { AnalyticsChartMode, PeriodScope } from "@/types/domain";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { isUnavailableQueryData } from "@/utils/queryError";
 
 // #endregion
 
@@ -51,7 +52,7 @@ export const AnalyticsView = () => {
     null,
   );
 
-  const { data, isLoading, isError, isPlaceholderData } =
+  const { data, isLoading, error, isError, isPlaceholderData } =
     useAnalyticsReportQuery(period, offset);
   const insightMutation = useAiInsightsMutation();
 
@@ -107,7 +108,7 @@ export const AnalyticsView = () => {
         label="Menyiapkan laporan cashflow..."
         subtitle="Menghitung tren keuangan dan insight Kasin.ID"
       >
-        {isError || !data ? (
+        {isUnavailableQueryData(error) || !data ? (
           <Alert severity="error">Gagal memuat laporan cashflow.</Alert>
         ) : (
           <>
