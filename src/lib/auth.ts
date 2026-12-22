@@ -25,7 +25,14 @@ import {
 
 const providers: AuthOptions["providers"] = [];
 
-if (googleAuthConfig) providers.push(GoogleProvider(googleAuthConfig));
+if (googleAuthConfig) {
+  providers.push(
+    GoogleProvider({
+      ...googleAuthConfig,
+      authorization: { params: { prompt: "select_account" } },
+    }),
+  );
+}
 
 if (demoAuthEnabled) {
   providers.push(

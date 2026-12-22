@@ -64,16 +64,18 @@ function loadMigrations() {
 }
 
 function resolveRemoteDirectUrl() {
-  const raw = process.env.DATABASE_DIRECT_URL?.trim();
+  const raw =
+    process.env.DATABASE_DIRECT_URL?.trim() ||
+    process.env.DATABASE_URL_UNPOOLED?.trim();
   if (!raw) {
     throw new Error(
-      "DATABASE_DIRECT_URL is required when running with --remote.",
+      "DATABASE_DIRECT_URL or DATABASE_URL_UNPOOLED is required when running with --remote.",
     );
   }
   const parsed = new URL(raw);
   if (["127.0.0.1", "localhost", "::1", "[::1]"].includes(parsed.hostname)) {
     throw new Error(
-      "DATABASE_DIRECT_URL must point to a remote database when using --remote.",
+      "DATABASE_DIRECT_URL or DATABASE_URL_UNPOOLED must point to a remote database when using --remote.",
     );
   }
   return parsed;

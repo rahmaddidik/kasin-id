@@ -50,21 +50,25 @@ function restoreRemote(dumpPath, confirmed) {
   }
   if (!confirmed) {
     throw new Error(
-      "Pass --confirm-remote to confirm restoring into DATABASE_DIRECT_URL.",
+      "Pass --confirm-remote to confirm restoring into DATABASE_DIRECT_URL or DATABASE_URL_UNPOOLED.",
     );
   }
   if (!existsSync(dumpPath)) {
     throw new Error(`Dump file not found: ${dumpPath}`);
   }
 
-  const rawUrl = process.env.DATABASE_DIRECT_URL?.trim();
+  const rawUrl =
+    process.env.DATABASE_DIRECT_URL?.trim() ||
+    process.env.DATABASE_URL_UNPOOLED?.trim();
   if (!rawUrl) {
-    throw new Error("DATABASE_DIRECT_URL is required.");
+    throw new Error(
+      "DATABASE_DIRECT_URL or DATABASE_URL_UNPOOLED is required.",
+    );
   }
   const parsed = new URL(rawUrl);
   if (["127.0.0.1", "localhost", "::1", "[::1]"].includes(parsed.hostname)) {
     throw new Error(
-      "DATABASE_DIRECT_URL must point to a remote database, not localhost.",
+      "DATABASE_DIRECT_URL or DATABASE_URL_UNPOOLED must point to a remote database, not localhost.",
     );
   }
 

@@ -114,7 +114,7 @@ Gunakan Vercel Project Settings untuk nilai runtime dan build. Simpan rahasia da
 | `NEXTAUTH_URL` | `https://<production-host>` | Origin kanonis, cocok dengan OAuth dan tautan undangan |
 | `NEXTAUTH_SECRET` | Secret acak stabil | Berbeda antara preview dan production |
 | `DATABASE_URL` | URL pooled Neon dengan TLS | Role runtime |
-| `DATABASE_DIRECT_URL` | URL direct Neon dengan TLS | Usulan variabel baru untuk migration/backup tooling |
+| `DATABASE_DIRECT_URL` / `DATABASE_URL_UNPOOLED` | URL direct Neon dengan TLS | Untuk migration/backup tooling (`DATABASE_URL_UNPOOLED` otomatis dari integrasi Neon di Vercel) |
 | `GOOGLE_CLIENT_ID` | Client ID production | Google Cloud |
 | `GOOGLE_CLIENT_SECRET` | Secret production | Google Cloud |
 | `GEMINI_API_KEY` | Key server-side | Setelah keputusan layanan AI |

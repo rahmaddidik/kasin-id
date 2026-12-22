@@ -71,7 +71,7 @@ Migrasi 0011 memperbarui default household untuk pengguna yang telah menerima un
 
 ## Migrasi Remote & Transfer Data ke Neon
 
-Untuk staging dan production (Neon PostgreSQL 17), gunakan `DATABASE_DIRECT_URL` (koneksi direct non-pooler dengan TLS). Tooling menolak target `localhost` / `127.0.0.1` saat memakai flag `--remote`.
+Untuk staging dan production (Neon PostgreSQL 17), gunakan `DATABASE_DIRECT_URL` atau `DATABASE_URL_UNPOOLED` (default integrasi Neon di Vercel) untuk koneksi direct non-pooler dengan TLS. Tooling menolak target `localhost` / `127.0.0.1` saat memakai flag `--remote`.
 
 ```bash
 npm run db:migrate:remote
