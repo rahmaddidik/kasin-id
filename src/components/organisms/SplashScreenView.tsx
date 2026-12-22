@@ -7,8 +7,11 @@ import Typography from "@mui/material/Typography";
 import { House, Landmark, PieChart, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
+  createContext,
   type MouseEvent,
+  type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -24,19 +27,53 @@ import { generateSxStyle } from "@/utils/generateSxStyle";
 
 // #region INTERFACE
 export interface SplashScreenViewProps {
+  targetPath?: string;
+  children?: ReactNode;
+}
+
+export interface SplashScreenTargetProps {
   targetPath: string;
 }
 // #endregion
 
 // #region MAIN RENDER
-export const SplashScreenView = ({ targetPath }: SplashScreenViewProps) => {
+const SPLASH_MIN_DURATION_MS = 1350;
+
+const SplashTargetContext = createContext<((path: string) => void) | null>(
+  null,
+);
+
+export const SplashScreenTarget = ({ targetPath }: SplashScreenTargetProps) => {
+  const registerTarget = useContext(SplashTargetContext);
+
+  useEffect(() => {
+    registerTarget?.(targetPath);
+  }, [registerTarget, targetPath]);
+
+  return null;
+};
+
+export const SplashScreenView = ({
+  targetPath: initialTargetPath,
+  children,
+}: SplashScreenViewProps) => {
   const router = useRouter();
+  const [resolvedTargetPath, setResolvedTargetPath] = useState<string | null>(
+    initialTargetPath ?? null,
+  );
   const [progress, setProgress] = useState(32);
   const hasNavigatedRef = useRef(false);
+  const tapRequestedRef = useRef(false);
   const mountedAtRef = useRef(0);
   const fallbackTimerRef = useRef<number | null>(null);
+  const targetPath = initialTargetPath ?? resolvedTargetPath;
 
   const navigateNow = useCallback(() => {
+    if (!targetPath) {
+      tapRequestedRef.current = true;
+      return;
+    }
+
     if (hasNavigatedRef.current) {
       window.location.replace(targetPath);
       return;
@@ -53,7 +90,6 @@ export const SplashScreenView = ({ targetPath }: SplashScreenViewProps) => {
 
   useEffect(() => {
     mountedAtRef.current = Date.now();
-    router.prefetch(targetPath);
 
     const rafId = requestAnimationFrame(() => {
       setProgress(100);
@@ -61,7 +97,29 @@ export const SplashScreenView = ({ targetPath }: SplashScreenViewProps) => {
     const progressTimerId = window.setTimeout(() => {
       setProgress(100);
     }, 50);
-    const timerId = window.setTimeout(navigateNow, 1350);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(progressTimerId);
+      if (fallbackTimerRef.current !== null) {
+        window.clearTimeout(fallbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!targetPath) {
+      return;
+    }
+
+    router.prefetch(targetPath);
+
+    const elapsed =
+      mountedAtRef.current > 0 ? Date.now() - mountedAtRef.current : 0;
+    const remaining = tapRequestedRef.current
+      ? 0
+      : Math.max(0, SPLASH_MIN_DURATION_MS - elapsed);
+    const timerId = window.setTimeout(navigateNow, remaining);
 
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
@@ -73,7 +131,8 @@ export const SplashScreenView = ({ targetPath }: SplashScreenViewProps) => {
     const handleVisibilityChange = () => {
       if (
         document.visibilityState === "visible" &&
-        Date.now() - mountedAtRef.current >= 1350
+        mountedAtRef.current > 0 &&
+        Date.now() - mountedAtRef.current >= SPLASH_MIN_DURATION_MS
       ) {
         navigateNow();
       }
@@ -83,12 +142,7 @@ export const SplashScreenView = ({ targetPath }: SplashScreenViewProps) => {
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.clearTimeout(progressTimerId);
       window.clearTimeout(timerId);
-      if (fallbackTimerRef.current !== null) {
-        window.clearTimeout(fallbackTimerRef.current);
-      }
       window.removeEventListener("pageshow", handlePageShow);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
@@ -100,76 +154,84 @@ export const SplashScreenView = ({ targetPath }: SplashScreenViewProps) => {
   };
 
   return (
-    <Box component="a" href={targetPath} onClick={handleTap} sx={styles.root}>
-      <Box sx={styles.ambientGlow} />
+    <SplashTargetContext.Provider value={setResolvedTargetPath}>
+      <Box
+        component="a"
+        href={targetPath ?? undefined}
+        onClick={handleTap}
+        sx={styles.root}
+      >
+        <Box sx={styles.ambientGlow} />
 
-      <Box sx={styles.centerStage}>
-        <Box sx={styles.logoHalo}>
-          <Box sx={styles.logoSquare}>
-            <House size={34} strokeWidth={2.2} />
-            <Box sx={styles.sparkleBadge}>
-              <Sparkles size={13} strokeWidth={2.2} />
+        <Box sx={styles.centerStage}>
+          <Box sx={styles.logoHalo}>
+            <Box sx={styles.logoSquare}>
+              <House size={34} strokeWidth={2.2} />
+              <Box sx={styles.sparkleBadge}>
+                <Sparkles size={13} strokeWidth={2.2} />
+              </Box>
             </Box>
+          </Box>
+
+          <Box sx={styles.titleBlock}>
+            <Typography variant="h1">Kasin.ID</Typography>
+            <Typography variant="subtitle1" color="primary.main">
+              Rumah Tangga · Cashflow &amp; AI
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={styles.tagline}
+            >
+              Catat mudah dengan AI, pantau cashflow &amp; semua aset keluarga
+              dalam satu genggaman.
+            </Typography>
+          </Box>
+
+          <Box sx={styles.chipRow}>
+            <Chip
+              variant="outlined"
+              size="small"
+              icon={<Sparkles size={14} />}
+              label="AI Voice & Scan"
+              sx={[styles.featureChip, styles.chipPurple]}
+            />
+            <Chip
+              variant="outlined"
+              size="small"
+              icon={<PieChart size={14} />}
+              label="Budget Pintar"
+              sx={[styles.featureChip, styles.chipPink]}
+            />
+            <Chip
+              variant="outlined"
+              size="small"
+              icon={<Landmark size={14} />}
+              label="Multi-Aset"
+              sx={[styles.featureChip, styles.chipRose]}
+            />
           </Box>
         </Box>
 
-        <Box sx={styles.titleBlock}>
-          <Typography variant="h1">Kasin.ID</Typography>
-          <Typography variant="subtitle1" color="primary.main">
-            Rumah Tangga · Cashflow &amp; AI
+        <Box sx={styles.footer}>
+          <Box sx={styles.progressTrack}>
+            <Box
+              sx={{
+                ...styles.progressFill,
+                width: `${progress}%`,
+              }}
+            />
+          </Box>
+          <Typography variant="caption" color="text.secondary">
+            Menyiapkan ringkasan cashflow keluarga...
           </Typography>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={styles.tagline}
-          >
-            Catat mudah dengan AI, pantau cashflow &amp; semua aset keluarga
-            dalam satu genggaman.
+          <Typography variant="caption" color="text.disabled">
+            Kasin.ID PWA · v1.0
           </Typography>
-        </Box>
-
-        <Box sx={styles.chipRow}>
-          <Chip
-            variant="outlined"
-            size="small"
-            icon={<Sparkles size={14} />}
-            label="AI Voice & Scan"
-            sx={[styles.featureChip, styles.chipPurple]}
-          />
-          <Chip
-            variant="outlined"
-            size="small"
-            icon={<PieChart size={14} />}
-            label="Budget Pintar"
-            sx={[styles.featureChip, styles.chipPink]}
-          />
-          <Chip
-            variant="outlined"
-            size="small"
-            icon={<Landmark size={14} />}
-            label="Multi-Aset"
-            sx={[styles.featureChip, styles.chipRose]}
-          />
         </Box>
       </Box>
-
-      <Box sx={styles.footer}>
-        <Box sx={styles.progressTrack}>
-          <Box
-            sx={{
-              ...styles.progressFill,
-              width: `${progress}%`,
-            }}
-          />
-        </Box>
-        <Typography variant="caption" color="text.secondary">
-          Menyiapkan ringkasan cashflow keluarga...
-        </Typography>
-        <Typography variant="caption" color="text.disabled">
-          Kasin.ID PWA · v1.0
-        </Typography>
-      </Box>
-    </Box>
+      {children}
+    </SplashTargetContext.Provider>
   );
 };
 // #endregion

@@ -1,4 +1,5 @@
 import type { TransactionItem } from "@/schemas/ai.schema";
+import type { HouseholdMembership } from "@/types/workspace";
 
 export type { TransactionItem };
 
@@ -306,6 +307,7 @@ export interface HouseholdSettings {
   estimatedMonthlyIncome?: number | null;
   currencyCode?: string;
   timezone?: string;
+  memberships?: HouseholdMembership[];
 }
 
 export interface AiDraftTransaction {

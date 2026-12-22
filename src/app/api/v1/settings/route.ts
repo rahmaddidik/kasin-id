@@ -1,5 +1,6 @@
 import { resolveHomeApiEntry } from "@/lib/apiEntry";
 import { getDatabase } from "@/lib/db";
+import { listHouseholdMemberships } from "@/lib/googleAccount";
 import {
   readHouseholdSettings,
   updateHouseholdDetails,
@@ -15,20 +16,27 @@ export async function GET() {
   const resolved = await resolveHomeApiEntry();
   if (!resolved.ok) return resolved.response;
 
-  const settings = await readHouseholdSettings(
-    getDatabase(),
-    resolved.entry.householdId,
-    resolved.entry.userId,
-  );
+  const db = getDatabase();
+  const [settings, memberships] = await Promise.all([
+    readHouseholdSettings(
+      db,
+      resolved.entry.householdId,
+      resolved.entry.userId,
+    ),
+    listHouseholdMemberships(db, resolved.entry.userId),
+  ]);
   if (!settings) {
     return Response.json(
       { message: "Pengaturan buku kas tidak ditemukan." },
       { status: 404 },
     );
   }
-  return Response.json(settings, {
-    headers: { "Cache-Control": "private, no-store" },
-  });
+  return Response.json(
+    { ...settings, memberships },
+    {
+      headers: { "Cache-Control": "private, no-store" },
+    },
+  );
 }
 
 export async function PATCH(request: Request) {
@@ -69,7 +77,14 @@ export async function PATCH(request: Request) {
       { status: 404 },
     );
   }
-  return Response.json(settings, {
-    headers: { "Cache-Control": "private, no-store" },
-  });
+  const memberships = await listHouseholdMemberships(
+    getDatabase(),
+    resolved.entry.userId,
+  );
+  return Response.json(
+    { ...settings, memberships },
+    {
+      headers: { "Cache-Control": "private, no-store" },
+    },
+  );
 }

@@ -60,6 +60,7 @@ export function AccountView({ memberships = [] }: AccountViewProps) {
   const updateSettings = useUpdateHouseholdSettings();
   const { showSnackbar } = useSnackbar();
   const masked = settings?.privacyMasked ?? false;
+  const activeMemberships = settings?.memberships ?? memberships;
 
   return (
     <Box sx={styles.root}>
@@ -91,13 +92,6 @@ export function AccountView({ memberships = [] }: AccountViewProps) {
         </Box>
       </Box>
 
-      {mode === "household" && (
-        <HouseholdSwitcher
-          memberships={memberships}
-          activeHouseholdId={householdId}
-        />
-      )}
-
       <LoadingContentGate
         isLoading={isLoading && !settings}
         compact
@@ -107,6 +101,12 @@ export function AccountView({ memberships = [] }: AccountViewProps) {
           <Alert severity="error">Gagal memuat pengaturan buku kas.</Alert>
         ) : (
           <>
+            {mode === "household" && (
+              <HouseholdSwitcher
+                memberships={activeMemberships}
+                activeHouseholdId={householdId}
+              />
+            )}
             <Card>
               <HouseholdHero>
                 <Box sx={styles.heroText}>
