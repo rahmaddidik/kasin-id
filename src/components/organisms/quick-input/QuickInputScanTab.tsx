@@ -10,7 +10,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import Typography from "@mui/material/Typography";
 import { ImageUp, ReceiptText } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { AiCalloutBanner } from "@/components/molecules/AiCalloutBanner";
 import { FormTextField } from "@/components/molecules/FormTextField";
@@ -28,6 +28,7 @@ import {
   scanInputFormSchema,
 } from "@/schemas/ai.schema";
 import { radiusTokens } from "@/theme";
+import { uploadAiMediaToBlob } from "@/utils/aiMediaUpload";
 import { canUseMock } from "@/utils/featureAvailability";
 import { generateSxStyle } from "@/utils/generateSxStyle";
 // #endregion
@@ -45,8 +46,10 @@ export const QuickInputScanTab = ({
   onSwitchManual,
 }: QuickInputScanTabProps) => {
   const router = useRouter();
-  const { cacheScope, mode } = useAppWorkspace();
+  const { cacheScope, householdId, mode } = useAppWorkspace();
   const isMock = canUseMock(mode);
+  const [isUploadingBlob, setIsUploadingBlob] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -75,6 +78,7 @@ export const QuickInputScanTab = ({
     previewUrl,
     onPreviewError,
     imageBase64,
+    mediaBlob,
     imageMimeType,
     filename,
     fileInputRef,
@@ -88,6 +92,7 @@ export const QuickInputScanTab = ({
   } = useReceiptCapture({
     onResetMutation: () => {
       parseReceiptMutation.reset();
+      setUploadError(null);
       form.setValue("textContent", "");
     },
     onTextFileLoaded: (text) => {
@@ -101,10 +106,39 @@ export const QuickInputScanTab = ({
   }, [initialScanMode, form]);
 
   const handleProcessScan = async (values: ScanInputFormData) => {
+    setUploadError(null);
+    let blobPathname: string | undefined;
+    if (!imageBase64 && mediaBlob) {
+      if (mode !== "household" || !householdId) {
+        setUploadError(
+          "Gunakan file lebih kecil (maks. 2,8 MB) pada mode demo.",
+        );
+        return;
+      }
+      setIsUploadingBlob(true);
+      try {
+        blobPathname = await uploadAiMediaToBlob(
+          mediaBlob,
+          filename || "dokumen",
+          householdId,
+        );
+      } catch (error) {
+        setUploadError(
+          error instanceof Error
+            ? error.message
+            : "Gagal mengunggah dokumen. Silakan coba lagi.",
+        );
+        return;
+      } finally {
+        if (mounted.current) setIsUploadingBlob(false);
+      }
+    }
+
     try {
       const result = await parseReceiptMutation.mutateAsync({
         mode: values.mode,
         imageBase64,
+        blobPathname,
         mimeType: imageMimeType,
         textContent:
           values.mode === "mutation" ? values.textContent : undefined,
@@ -158,7 +192,7 @@ export const QuickInputScanTab = ({
             cameraErrorMessage={cameraErrorMessage}
             previewUrl={previewUrl}
             filename={filename}
-            hasFile={Boolean(imageBase64)}
+            hasFile={Boolean(imageBase64 || mediaBlob)}
             isReading={isReading}
             onPreviewError={onPreviewError}
             videoRef={videoRef}
@@ -203,7 +237,7 @@ export const QuickInputScanTab = ({
                 onError={onPreviewError}
                 sx={styles.uploadedMutationImage}
               />
-            ) : imageBase64 ? (
+            ) : imageBase64 || mediaBlob ? (
               <Typography variant="body2" color="text.secondary">
                 Preview tidak tersedia. File siap diproses.
               </Typography>
@@ -268,6 +302,7 @@ export const QuickInputScanTab = ({
         </Box>
 
         {fileError && <Alert severity="error">{fileError}</Alert>}
+        {uploadError && <Alert severity="error">{uploadError}</Alert>}
         {parseReceiptMutation.isError && (
           <Alert
             severity="error"
@@ -286,7 +321,7 @@ export const QuickInputScanTab = ({
         <AiCalloutBanner badgeLabel="AI OCR">
           <Typography variant="caption" color="brand.aiText">
             {scanMode === "receipt"
-              ? imageBase64
+              ? imageBase64 || mediaBlob
                 ? `Siap mengekstrak item & nominal dari ${filename || "foto struk"}.`
                 : isMock
                   ? "Kasin.ID otomatis ekstrak Superindo, 4 item, total Rp 385.000 & akun Bank Jago."
@@ -304,18 +339,22 @@ export const QuickInputScanTab = ({
             size="large"
             fullWidth
             disabled={
+              isUploadingBlob ||
               parseReceiptMutation.isPending ||
               form.formState.isSubmitting ||
               isReading ||
               cameraStatus === "active" ||
               (!isMock &&
                 !imageBase64 &&
+                !mediaBlob &&
                 !(scanMode === "mutation" && textContent.trim()))
             }
           >
-            {parseReceiptMutation.isPending
-              ? "Memindai dengan Kasin.ID..."
-              : "Scan & Proses dengan Kasin.ID"}
+            {isUploadingBlob
+              ? "Mengunggah dokumen..."
+              : parseReceiptMutation.isPending
+                ? "Memindai dengan Kasin.ID..."
+                : "Scan & Proses dengan Kasin.ID"}
           </Button>
         </BottomSheetFooter>
       </Box>

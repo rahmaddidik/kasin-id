@@ -1,4 +1,7 @@
 export const AI_MAX_MEDIA_BYTES = 6 * 1024 * 1024;
+export const AI_INLINE_MAX_BYTES = 2_800_000;
+export const AI_BLOB_UPLOAD_PATH = "/api/v1/ai/upload";
+export const AI_BLOB_PREFIX = "ai-temp";
 export const AI_MAX_TEXT_LENGTH = 50_000;
 export const AI_MAX_DRAFTS = 100;
 export const AI_MAX_RECORDING_SECONDS = 120;

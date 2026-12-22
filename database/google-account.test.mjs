@@ -18,6 +18,9 @@ registerHooks({
 const { provisionGoogleAccount, readGoogleAccount } = await import(
   "../src/lib/googleAccount.ts"
 );
+const { isGoogleEmailAllowed, parseAllowedGoogleEmails } = await import(
+  "../src/lib/googleAccess.ts"
+);
 
 test("Google login provisions one owner household and one draft", async () => {
   const url = new URL(
@@ -105,6 +108,48 @@ test("Google login provisions one owner household and one draft", async () => {
       await pool.query("SELECT count(*)::int AS count FROM households")
     ).rows[0].count;
     assert.equal(householdCount, 1);
+
+    assert.equal(parseAllowedGoogleEmails("").size, 0);
+    assert.equal(
+      await isGoogleEmailAllowed(
+        pool,
+        { subject: "new-user", email: "random@example.test" },
+        { rawAllowlist: "" },
+      ),
+      true,
+    );
+    assert.equal(
+      await isGoogleEmailAllowed(
+        pool,
+        { subject: "new-user", email: "random@example.test" },
+        { rawAllowlist: "allowed@example.test" },
+      ),
+      false,
+    );
+    assert.equal(
+      await isGoogleEmailAllowed(
+        pool,
+        { subject: "new-user", email: "Allowed@example.test" },
+        { rawAllowlist: "allowed@example.test" },
+      ),
+      true,
+    );
+    assert.equal(
+      await isGoogleEmailAllowed(
+        pool,
+        { subject: "new-user", email: "invited@example.test" },
+        { rawAllowlist: "allowed@example.test", hasValidInvitation: true },
+      ),
+      true,
+    );
+    assert.equal(
+      await isGoogleEmailAllowed(
+        pool,
+        { subject: identity.subject, email },
+        { rawAllowlist: "allowed@example.test" },
+      ),
+      true,
+    );
   } finally {
     await pool.end();
     try {

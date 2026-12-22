@@ -7,10 +7,12 @@ import {
 } from "react";
 import {
   AI_IMAGE_MIME_TYPES,
+  AI_INLINE_MAX_BYTES,
   AI_MAX_MEDIA_BYTES,
   AI_MAX_TEXT_LENGTH,
 } from "@/constants/ai";
 import type { AiParseReceiptInput } from "@/schemas/ai.schema";
+import { compressImageIfNeeded } from "@/utils/aiMediaUpload";
 import { extractBase64FromDataUrl, readBlobAsBase64 } from "@/utils/fileBase64";
 import {
   getCameraErrorMessage,
@@ -50,18 +52,17 @@ const resolveImageMime = (file: File): AiParseReceiptInput["mimeType"] => {
 };
 
 async function createImagePreview(
-  file: File,
+  blob: Blob,
   mimeType: AiParseReceiptInput["mimeType"],
-  dataUrl: string,
 ): Promise<string | null> {
   if (mimeType === "application/pdf") return null;
   if (mimeType !== "image/heic" && mimeType !== "image/heif") {
-    return `data:${mimeType};base64,${extractBase64FromDataUrl(dataUrl)}`;
+    return (await readBlobAsBase64(blob)).dataUrl;
   }
   try {
     const { heicTo } = await import("heic-to/csp");
     const converted = await heicTo({
-      blob: file,
+      blob,
       type: "image/jpeg",
       quality: 0.75,
     });
@@ -81,6 +82,7 @@ export const useReceiptCapture = ({
   );
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [imageBase64, setImageBase64] = useState<string | undefined>(undefined);
+  const [mediaBlob, setMediaBlob] = useState<Blob | undefined>(undefined);
   const [imageMimeType, setImageMimeType] =
     useState<AiParseReceiptInput["mimeType"]>(undefined);
   const [filename, setFilename] = useState<string | undefined>(undefined);
@@ -194,6 +196,7 @@ export const useReceiptCapture = ({
     onResetRef.current();
     setPreviewUrl(dataUrl);
     setImageBase64(extractBase64FromDataUrl(dataUrl));
+    setMediaBlob(undefined);
     setImageMimeType("image/jpeg");
     setFilename("kamera-struk.jpg");
     stopCamera();
@@ -203,6 +206,7 @@ export const useReceiptCapture = ({
     fileGeneration.current++;
     setPreviewUrl(null);
     setImageBase64(undefined);
+    setMediaBlob(undefined);
     setImageMimeType(undefined);
     setFilename(undefined);
     setFileError(null);
@@ -238,18 +242,26 @@ export const useReceiptCapture = ({
         onTextLoadedRef.current(content);
         return;
       }
-      const mimeType = resolveImageMime(file);
-      if (!mimeType)
+      const detectedMime = resolveImageMime(file);
+      if (!detectedMime)
         throw new Error(
           "Gunakan file gambar JPEG, PNG, WebP, HEIC atau PDF mutasi.",
         );
-      const { base64, dataUrl } = await readBlobAsBase64(file);
-      const preview = await createImagePreview(file, mimeType, dataUrl);
+      const prepared = await compressImageIfNeeded(file, detectedMime);
+      const inline = prepared.blob.size <= AI_INLINE_MAX_BYTES;
+      const base64 = inline
+        ? (await readBlobAsBase64(prepared.blob)).base64
+        : undefined;
+      const preview = await createImagePreview(
+        prepared.blob,
+        prepared.mimeType,
+      );
       if (generation !== fileGeneration.current) return;
-      setFilename(file.name.slice(0, 255));
+      setFilename(prepared.filename);
       setPreviewUrl(preview);
       setImageBase64(base64);
-      setImageMimeType(mimeType);
+      setMediaBlob(inline ? undefined : prepared.blob);
+      setImageMimeType(prepared.mimeType);
     } catch (error) {
       if (generation === fileGeneration.current)
         setFileError(
@@ -269,6 +281,7 @@ export const useReceiptCapture = ({
     onPreviewError: () =>
       setPreviewUrl((current) => (current === previewUrl ? null : current)),
     imageBase64,
+    mediaBlob,
     imageMimeType,
     filename,
     fileInputRef,

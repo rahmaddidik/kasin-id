@@ -5,6 +5,8 @@ import { generateInsightWithGemini } from "@/lib/gemini";
 import { recordInsightNotification } from "@/lib/notificationsLedger";
 import { aiInsightsSchema } from "@/schemas/ai.schema";
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const authResult = await parseAuthenticatedAiRequest(
     request,

@@ -46,6 +46,7 @@ const { parseVoiceWithGemini, parseReceiptWithGemini } = await import(
 );
 const { aiBatchCreateSchema, aiParseReceiptSchema, aiParseVoiceSchema } =
   await import("../src/schemas/ai.schema.ts");
+const { isHouseholdBlobPathname } = await import("../src/lib/aiBlobPath.ts");
 
 const now = new Date("2026-12-20T04:00:00Z");
 const fixtureDraft = {
@@ -96,6 +97,49 @@ test("Gemini extraction validates media, normalizes accounts and dates, and neve
       imageBase64: "YWJj",
       mimeType: "application/pdf",
     }).success,
+    false,
+  );
+  assert.equal(
+    aiParseReceiptSchema.safeParse({
+      mode: "mutation",
+      blobPathname: "ai-temp/home-1/mutasi.pdf",
+      mimeType: "application/pdf",
+    }).success,
+    true,
+  );
+  assert.equal(
+    aiParseReceiptSchema.safeParse({
+      mode: "receipt",
+      imageBase64: "YWJj",
+      blobPathname: "ai-temp/home-1/struk.jpg",
+      mimeType: "image/jpeg",
+    }).success,
+    false,
+  );
+  assert.equal(
+    aiParseVoiceSchema.safeParse({
+      blobPathname: "ai-temp/home-1/voice.webm",
+      mimeType: "audio/webm",
+    }).success,
+    true,
+  );
+  assert.equal(
+    aiParseVoiceSchema.safeParse({
+      blobPathname: "../etc/passwd",
+      mimeType: "audio/webm",
+    }).success,
+    false,
+  );
+  assert.equal(
+    isHouseholdBlobPathname("ai-temp/home-1/file.pdf", "home-1"),
+    true,
+  );
+  assert.equal(
+    isHouseholdBlobPathname("ai-temp/home-2/file.pdf", "home-1"),
+    false,
+  );
+  assert.equal(
+    isHouseholdBlobPathname("ai-temp/home-1/../home-2/file.pdf", "home-1"),
     false,
   );
   const draft = normalizeGeminiDrafts(

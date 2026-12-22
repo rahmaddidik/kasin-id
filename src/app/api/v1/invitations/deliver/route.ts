@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { getDatabase } from "@/lib/db";
 import { deliverPendingInvitationsWithResend } from "@/lib/invitationResend";
 
+export const maxDuration = 60;
+
 const isValidBearerToken = (header: string | null, secret: string) => {
   if (!header?.startsWith("Bearer ")) return false;
   const supplied = Buffer.from(header.slice(7).trim());

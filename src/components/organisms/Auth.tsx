@@ -29,7 +29,7 @@ export const Auth = ({ googleEnabled, demoEnabled, authError }: AuthProps) => {
   const [pending, setPending] = useState<"google" | "demo" | null>(null);
   const [error, setError] = useState<string | undefined>(
     authError === "AccessDenied"
-      ? "Coba dengan akun Google yang emailnya sudah terverifikasi."
+      ? "Akun Google ini belum diizinkan mengakses Kasin.ID. Pastikan email terverifikasi atau gunakan tautan undangan keluarga."
       : authError
         ? "Belum bisa masuk. Silakan coba lagi."
         : undefined,

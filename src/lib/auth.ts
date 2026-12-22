@@ -13,6 +13,7 @@ import { env } from "@/constants/env";
 import { PATH } from "@/constants/paths";
 import { DEMO_ACCESS_TOKEN, DEMO_USER } from "@/data/demo.mock";
 import { getDatabase } from "@/lib/db";
+import { isGoogleEmailAllowed } from "@/lib/googleAccess";
 import { provisionGoogleAccount, selectHousehold } from "@/lib/googleAccount";
 import { verifyInvitationLink } from "@/lib/invitationLinks";
 import { readInvitation } from "@/lib/invitationsLedger";
@@ -46,10 +47,12 @@ export const authOptions: AuthOptions = {
   callbacks: {
     async signIn({ account, profile }) {
       if (account?.provider === "google") {
+        if (!env.authSecret) return false;
         const parsed = googleProfileSchema.safeParse(profile);
         if (!parsed.success) return false;
         const cookieStore = await cookies();
         const invitationToken = cookieStore.get(INVITATION_COOKIE)?.value;
+        let hasValidInvitation = false;
         if (invitationToken) {
           try {
             const link = verifyInvitationLink(invitationToken, env.authSecret);
@@ -61,6 +64,7 @@ export const authOptions: AuthOptions = {
               cookieStore.delete(INVITATION_COOKIE);
               return `/invite?token=${encodeURIComponent(invitationToken)}&error=email-mismatch`;
             }
+            hasValidInvitation = true;
           } catch (error) {
             if (error instanceof LedgerError) {
               cookieStore.delete(INVITATION_COOKIE);
@@ -69,7 +73,11 @@ export const authOptions: AuthOptions = {
             return false;
           }
         }
-        return true;
+        return await isGoogleEmailAllowed(
+          getDatabase(),
+          { subject: parsed.data.sub, email: parsed.data.email },
+          { hasValidInvitation },
+        );
       }
       return account?.provider === "demo" && demoAuthEnabled;
     },

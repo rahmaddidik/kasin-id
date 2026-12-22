@@ -53,7 +53,7 @@ Gunakan region Vercel Functions dan Neon yang berdekatan, dengan preferensi Sing
 
 Entry point saat ini adalah [`src/lib/db.ts`](../src/lib/db.ts) menggunakan `pg.Pool` (maksimal lima koneksi per instance). [`database/manage.mjs`](../database/manage.mjs) menjalankan migrasi dan verifikasi melalui `docker compose exec db psql`, sehingga perlu dukungan koneksi remote.
 
-- [ ] Tambahkan pemilihan target migrasi secara eksplisit untuk PostgreSQL lokal dan remote. Untuk remote, gunakan koneksi direct dari Neon melalui `psql`. Jaga urutan file, transaksi, advisory lock, checksum, dan tabel `schema_migrations` yang sudah ada. Pertahankan perintah lokal.
+- [x] Tambahkan pemilihan target migrasi secara eksplisit untuk PostgreSQL lokal dan remote. Untuk remote, gunakan koneksi direct dari Neon melalui `psql`. Jaga urutan file, transaksi, advisory lock, checksum, dan tabel `schema_migrations` yang sudah ada. Pertahankan perintah lokal.
 - [ ] Buat database PostgreSQL 17 dan verifikasi dukungan `btree_gist` yang dibutuhkan migrasi 0002. Neon mencantumkan extension ini sebagai extension yang didukung. [Daftar extension Neon](https://neon.com/docs/extensions/pg-extensions).
 - [ ] Jalankan migrasi 0001–0011 pada staging, periksa `schema_migrations`, lalu jalankan ulang untuk membuktikan idempotensi. Jalankan pengujian domain pada staging dengan koneksi direct yang mendukung operasi skema sementara.
 - [ ] Gunakan URL pooled melalui TLS pada runtime Vercel, dengan pool kecil dan timeout koneksi yang diuji terhadap cold start Neon. Pastikan transaksi ledger, request paralel, dan rollback bekerja melalui pooler mode transaksi. [Connection pooling Neon](https://neon.com/docs/connect/connection-pooling).
@@ -64,8 +64,8 @@ Entry point saat ini adalah [`src/lib/db.ts`](../src/lib/db.ts) menggunakan `pg.
 ### P0 — Autentikasi dan akses aplikasi
 
 - [ ] Siapkan Google OAuth client untuk staging dan production. Daftarkan origin dan redirect URI `https://<host>/api/auth/callback/google`, sesuai nilai `NEXTAUTH_URL` pada masing-masing environment.
-- [ ] Konfigurasikan consent screen dan akun pengguna yang diperbolehkan untuk pengujian. Tentukan pembatasan akses server-side untuk keluarga sebelum membuka aplikasi pada URL publik, termasuk cara anggota undangan memperoleh akses.
-- [ ] Tetapkan secret NextAuth yang unik dan stabil per environment. Cegah produksi berjalan menggunakan fallback secret development dari `src/constants/env.ts` apabila secret belum tersedia.
+- [x] Konfigurasikan consent screen dan akun pengguna yang diperbolehkan untuk pengujian. Tentukan pembatasan akses server-side untuk keluarga sebelum membuka aplikasi pada URL publik, termasuk cara anggota undangan memperoleh akses.
+- [x] Tetapkan secret NextAuth yang unik dan stabil per environment. Cegah produksi berjalan menggunakan fallback secret development dari `src/constants/env.ts` apabila secret belum tersedia.
 - [ ] Matikan mock API dan login demo. Verifikasi setiap fitur memakai data household aktif, kueri dan respons autentikasi bersifat privat, serta API menolak pengguna tanpa sesi dan akses lintas household.
 - [ ] Uji callback Google nyata, onboarding, refresh, sign out, penerimaan undangan oleh akun baru dan lama, serta perpindahan buku kas.
 
@@ -73,10 +73,10 @@ Entry point saat ini adalah [`src/lib/db.ts`](../src/lib/db.ts) menggunakan `pg.
 
 Saat ini [`ai.schema.ts`](../src/schemas/ai.schema.ts) menerima file hingga 6 MiB sebagai Base64 di dalam JSON. File 6 MiB menjadi sekitar 8 MiB setelah encoding, sehingga melewati batas request Vercel Hobby sebesar 4,5 MB. [`ai.service.ts`](../src/services/ai.service.ts) juga memiliki timeout 75 detik untuk ekstraksi voice dan receipt.
 
-- [ ] Pertahankan alur upload file kecil dan validasi media yang ada. Kompres foto struk di browser jika hasil tetap terbaca, dengan target ukuran JSON di bawah 4 MB. Ukur ukuran request aktual sebelum dikirim; tampilkan pesan yang sesuai bila media terlalu besar.
-- [ ] Untuk media yang tetap besar (terutama PDF mutasi dan audio), gunakan client upload ke Vercel Blob private. Rute token upload harus memeriksa sesi, keanggotaan, ukuran 6 MiB, dan tipe media. Terbitkan path unik dengan cakupan household dan waktu berlaku terbatas.
-- [ ] Kirim referensi media ke endpoint parse yang ada, validasi kepemilikan serta metadata file di server, lalu ambil isi media untuk pipeline Gemini. Gunakan referensi storage yang diterbitkan server untuk membatasi sumber file. Pertahankan mode Base64 untuk media kecil dan pengembangan lokal.
-- [ ] Hapus media setelah parsing selesai, termasuk kegagalan, dan siapkan expiry untuk upload yang terputus atau ditinggalkan. Simpan draft hasil parsing untuk review dengan perilaku ledger yang sama.
+- [x] Pertahankan alur upload file kecil dan validasi media yang ada. Kompres foto struk di browser jika hasil tetap terbaca, dengan target ukuran JSON di bawah 4 MB. Ukur ukuran request aktual sebelum dikirim; tampilkan pesan yang sesuai bila media terlalu besar.
+- [x] Untuk media yang tetap besar (terutama PDF mutasi dan audio), gunakan client upload ke Vercel Blob private. Rute token upload harus memeriksa sesi, keanggotaan, ukuran 6 MiB, dan tipe media. Terbitkan path unik dengan cakupan household dan waktu berlaku terbatas.
+- [x] Kirim referensi media ke endpoint parse yang ada, validasi kepemilikan serta metadata file di server, lalu ambil isi media untuk pipeline Gemini. Gunakan referensi storage yang diterbitkan server untuk membatasi sumber file. Pertahankan mode Base64 untuk media kecil dan pengembangan lokal.
+- [x] Hapus media setelah parsing selesai, termasuk kegagalan, dan siapkan expiry untuk upload yang terputus atau ditinggalkan. Simpan draft hasil parsing untuk review dengan perilaku ledger yang sama.
 - [ ] Uji gambar JPEG/PNG/HEIC, PDF, teks/CSV mutasi, audio sampai 120 detik, ukuran mendekati 6 MiB, izin kamera dan mikrofon, retry, serta file invalid. Pastikan request besar ditangani tanpa HTTP 413 dan percobaan ulang transaksi tetap idempoten.
 - [ ] Ukur durasi AI nyata dan sesuaikan timeout client/server bila diperlukan dalam batas Function. Verifikasi kuota dan ketersediaan model utama serta fallback pada akun production.
 - [ ] Tentukan penggunaan provider AI sebelum memproses data keuangan nyata. Gemini unpaid services membatasi pengiriman informasi pribadi/sensitif dan dapat menggunakannya untuk peningkatan produk. Tinjau kesesuaian ketentuan penggunaan aplikasi keluarga, pilih layanan yang mengizinkan penggunaan tersebut serta pemrosesan data keuangan, dan ukur biaya. Gunakan dokumen sintetis selama pengujian dan sediakan input manual jika AI produksi belum siap. [Ketentuan Gemini API](https://ai.google.dev/gemini-api/terms) · [Harga Gemini](https://ai.google.dev/gemini-api/docs/pricing).

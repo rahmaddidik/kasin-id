@@ -15,6 +15,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  if (!env.authSecret) {
+    return NextResponse.redirect(new URL(PATH.login, request.nextUrl.origin));
+  }
+
   const cookieName = env.isProduction
     ? "__Secure-next-auth.session-token"
     : "next-auth.session-token";

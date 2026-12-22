@@ -11,7 +11,8 @@ export const googleAuthConfig =
   googleClientSecret &&
   databaseUrl &&
   sessionSecret &&
-  sessionSecret !== "replace-with-a-generated-secret"
+  sessionSecret !== "replace-with-a-generated-secret" &&
+  sessionSecret !== "kasin-id-local-dev-secret-change-in-production"
     ? { clientId: googleClientId, clientSecret: googleClientSecret }
     : null;
 

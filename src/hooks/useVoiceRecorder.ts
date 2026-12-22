@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AI_AUDIO_MIME_TYPES,
+  AI_INLINE_MAX_BYTES,
   AI_MAX_MEDIA_BYTES,
   AI_MAX_RECORDING_SECONDS,
   AI_SILENCE_CHECK_INTERVAL_MS,
@@ -25,6 +26,7 @@ export type VoiceState =
 
 export interface CapturedVoiceAudio {
   audioBase64?: string;
+  audioBlob?: Blob;
   audioMimeType?: AiParseVoiceInput["mimeType"];
 }
 
@@ -214,8 +216,12 @@ export const useVoiceRecorder = ({ onTranscript }: UseVoiceRecorderOptions) => {
               throw new Error(
                 "Rekaman kosong, tidak didukung, atau melebihi 6 MB.",
               );
-            const { base64 } = await readBlobAsBase64(blob);
-            captured = { audioBase64: base64, audioMimeType };
+            if (blob.size <= AI_INLINE_MAX_BYTES) {
+              const { base64 } = await readBlobAsBase64(blob);
+              captured = { audioBase64: base64, audioMimeType };
+            } else {
+              captured = { audioBlob: blob, audioMimeType };
+            }
           } catch (error) {
             if (generation === generationRef.current)
               setCaptureError(

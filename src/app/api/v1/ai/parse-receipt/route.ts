@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readAndDeletePrivateAiBlob } from "@/lib/aiMediaStorage";
 import { parseAuthenticatedAiRequest } from "@/lib/aiRouteHelpers";
 import { parseReceiptWithGemini } from "@/lib/gemini";
 import { handleLedgerError } from "@/lib/ledgerErrors";
@@ -7,6 +8,8 @@ import {
   aiParseReceiptDemoSchema,
   aiParseReceiptSchema,
 } from "@/schemas/ai.schema";
+
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const authResult = await parseAuthenticatedAiRequest(
@@ -18,12 +21,31 @@ export async function POST(request: Request) {
   if (!authResult.ok) return authResult.response;
 
   try {
+    let input = authResult.data;
+    if (input.blobPathname) {
+      if (authResult.mode !== "household" || !authResult.householdId) {
+        return NextResponse.json(
+          { message: "Unggahan media hanya tersedia untuk buku kas Google." },
+          { status: 400 },
+        );
+      }
+      const { base64 } = await readAndDeletePrivateAiBlob(
+        input.blobPathname,
+        authResult.householdId,
+      );
+      input = {
+        ...input,
+        imageBase64: base64,
+        blobPathname: undefined,
+      };
+    }
+
     const accounts = await getServerAccounts({
       mode: authResult.mode,
       householdId: authResult.householdId,
       accessToken: authResult.accessToken,
     });
-    const result = await parseReceiptWithGemini(authResult.data, {
+    const result = await parseReceiptWithGemini(input, {
       accounts,
       demo: authResult.mode === "demo",
     });

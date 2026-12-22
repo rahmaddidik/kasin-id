@@ -11,7 +11,7 @@ import Fab from "@mui/material/Fab";
 import Typography from "@mui/material/Typography";
 import { ImageUp, Mic, ReceiptText, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { ChoiceChip } from "@/components/atoms/ChoiceChip";
 import { FormTextField } from "@/components/molecules/FormTextField";
@@ -28,6 +28,7 @@ import {
   voiceInputFormSchema,
 } from "@/schemas/ai.schema";
 import { radiusTokens, sizeTokens } from "@/theme";
+import { uploadAiMediaToBlob } from "@/utils/aiMediaUpload";
 import { canUseMock } from "@/utils/featureAvailability";
 import { generateSxStyle } from "@/utils/generateSxStyle";
 import { getVoiceErrorMessage } from "@/utils/mediaPermissions";
@@ -57,8 +58,10 @@ export const QuickInputVoiceTab = ({
   onNavigateScan,
 }: QuickInputVoiceTabProps) => {
   const router = useRouter();
-  const { cacheScope, mode } = useAppWorkspace();
+  const { cacheScope, householdId, mode } = useAppWorkspace();
   const isMock = canUseMock(mode);
+  const [isUploadingBlob, setIsUploadingBlob] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -82,6 +85,7 @@ export const QuickInputVoiceTab = ({
     captureError,
     seconds,
     audioBase64,
+    audioBlob,
     audioMimeType,
     startRecording,
     stopRecording,
@@ -96,21 +100,53 @@ export const QuickInputVoiceTab = ({
       return;
     }
     parseVoiceMutation.reset();
+    setUploadError(null);
     form.setValue("transcript", "");
     void startRecording();
   };
 
   const handleProcessAi = async (values: VoiceInputFormData) => {
+    setUploadError(null);
     const captured =
       voiceState === "listening"
         ? await stopRecording()
-        : { audioBase64, audioMimeType };
+        : { audioBase64, audioBlob, audioMimeType };
 
-    if (!values.transcript && !captured.audioBase64) return;
+    if (!values.transcript && !captured.audioBase64 && !captured.audioBlob)
+      return;
+
+    let blobPathname: string | undefined;
+    if (!captured.audioBase64 && captured.audioBlob) {
+      if (mode !== "household" || !householdId) {
+        setUploadError(
+          "Gunakan rekaman lebih singkat (maks. 2,8 MB) pada mode demo.",
+        );
+        return;
+      }
+      setIsUploadingBlob(true);
+      try {
+        blobPathname = await uploadAiMediaToBlob(
+          captured.audioBlob,
+          "rekaman-suara.webm",
+          householdId,
+        );
+      } catch (error) {
+        setUploadError(
+          error instanceof Error
+            ? error.message
+            : "Gagal mengunggah rekaman suara.",
+        );
+        return;
+      } finally {
+        if (mounted.current) setIsUploadingBlob(false);
+      }
+    }
+
     try {
       const result = await parseVoiceMutation.mutateAsync({
         transcript: values.transcript,
         audioBase64: captured.audioBase64,
+        blobPathname,
         mimeType: captured.audioMimeType,
       });
       if (!mounted.current) return;
@@ -179,7 +215,7 @@ export const QuickInputVoiceTab = ({
                   ? "Mikrofon Tidak Tersedia"
                   : voiceState === "starting" || voiceState === "stopping"
                     ? "Menyiapkan rekaman..."
-                    : audioBase64
+                    : audioBase64 || audioBlob
                       ? "Rekaman siap diproses"
                       : `Ketuk mikrofon · maks. ${AI_MAX_RECORDING_SECONDS} detik`
             }
@@ -201,6 +237,7 @@ export const QuickInputVoiceTab = ({
         )}
 
         {captureError && <Alert severity="error">{captureError}</Alert>}
+        {uploadError && <Alert severity="error">{uploadError}</Alert>}
         <Card sx={styles.transcriptCard}>
           <Typography variant="overline" color="primary.main">
             TRANSKRIP LANGSUNG
@@ -293,15 +330,18 @@ export const QuickInputVoiceTab = ({
             size="large"
             fullWidth
             disabled={
+              isUploadingBlob ||
               parseVoiceMutation.isPending ||
               form.formState.isSubmitting ||
               ["starting", "listening", "stopping"].includes(voiceState) ||
-              (!transcript.trim() && !audioBase64)
+              (!transcript.trim() && !audioBase64 && !audioBlob)
             }
           >
-            {parseVoiceMutation.isPending
-              ? "Memproses dengan Kasin.ID..."
-              : "Proses dengan Kasin.ID"}
+            {isUploadingBlob
+              ? "Mengunggah rekaman..."
+              : parseVoiceMutation.isPending
+                ? "Memproses dengan Kasin.ID..."
+                : "Proses dengan Kasin.ID"}
           </Button>
         </BottomSheetFooter>
       </Box>

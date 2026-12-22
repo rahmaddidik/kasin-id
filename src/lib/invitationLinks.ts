@@ -7,6 +7,9 @@ export interface InvitationLink {
 }
 
 export function signInvitationLink(link: InvitationLink, secret: string) {
+  if (!secret.trim()) {
+    throw new LedgerError(500, "Konfigurasi keamanan belum lengkap.");
+  }
   const payload = `${link.id}.${link.version}`;
   const signature = createHmac("sha256", secret)
     .update(`invitation:${payload}`)

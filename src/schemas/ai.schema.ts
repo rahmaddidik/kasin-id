@@ -13,20 +13,32 @@ const mediaBase64Schema = z
   .max(Math.ceil(AI_MAX_MEDIA_BYTES / 3) * 4)
   .regex(/^[A-Za-z0-9+/]+={0,2}$/, "Data media tidak valid")
   .refine((value) => value.length % 4 === 0, "Data media tidak valid");
+const blobPathnameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .refine((value) => !value.includes(".."), "Referensi file tidak valid");
 const dateTimeSchema = z.iso.datetime({ offset: true });
 
 export const aiParseVoiceSchema = z
   .object({
     transcript: z.string().trim().max(AI_MAX_TEXT_LENGTH).optional(),
     audioBase64: mediaBase64Schema.optional(),
+    blobPathname: blobPathnameSchema.optional(),
     mimeType: z.enum(AI_AUDIO_MIME_TYPES).optional(),
   })
   .refine(
-    (data) => Boolean(data.transcript || data.audioBase64),
+    (data) => Boolean(data.transcript || data.audioBase64 || data.blobPathname),
     "Masukkan transkrip atau rekam suara.",
   )
   .refine(
-    (data) => Boolean(data.audioBase64) === Boolean(data.mimeType),
+    (data) => !(data.audioBase64 && data.blobPathname),
+    "Sumber audio tidak valid.",
+  )
+  .refine(
+    (data) =>
+      Boolean(data.audioBase64 || data.blobPathname) === Boolean(data.mimeType),
     "Format audio tidak valid.",
   );
 
@@ -35,6 +47,7 @@ export type AiParseVoiceInput = z.infer<typeof aiParseVoiceSchema>;
 export const aiParseReceiptDemoSchema = z.object({
   mode: z.enum(["receipt", "mutation"]).default("receipt"),
   imageBase64: mediaBase64Schema.optional(),
+  blobPathname: blobPathnameSchema.optional(),
   mimeType: z.enum([...AI_IMAGE_MIME_TYPES, "application/pdf"]).optional(),
   textContent: z.string().trim().max(AI_MAX_TEXT_LENGTH).optional(),
   filename: z.string().trim().max(255).optional(),
@@ -43,12 +56,19 @@ export const aiParseReceiptSchema = aiParseReceiptDemoSchema
   .refine(
     (data) =>
       Boolean(
-        data.imageBase64 || (data.mode === "mutation" && data.textContent),
+        data.imageBase64 ||
+          data.blobPathname ||
+          (data.mode === "mutation" && data.textContent),
       ),
     "Unggah struk atau mutasi terlebih dahulu.",
   )
   .refine(
-    (data) => Boolean(data.imageBase64) === Boolean(data.mimeType),
+    (data) => !(data.imageBase64 && data.blobPathname),
+    "Sumber dokumen tidak valid.",
+  )
+  .refine(
+    (data) =>
+      Boolean(data.imageBase64 || data.blobPathname) === Boolean(data.mimeType),
     "Format dokumen tidak valid.",
   )
   .refine(

@@ -68,3 +68,23 @@ npm run invitations:deliver
 Uji undangan menggunakan provider tiruan dan skema PostgreSQL sementara. Retry hasil tidak pasti mempertahankan idempotency key maksimal 23 jam sejak klaim awal. Setelah jendela habis, percobaan otomatis dihentikan hingga tautan kedaluwarsa dan pemilik dapat menerbitkan ulang.
 
 Migrasi 0011 memperbarui default household untuk pengguna yang telah menerima undangan. Login biasa membuka household anggota. Akun & Pengaturan → Ganti buku kas memungkinkan pengguna mengakses household owner yang sudah dimiliki atau membuat buku kas pribadi. Pilihan aktif tersimpan di sesi, sedangkan login baru kembali ke default anggota.
+
+## Migrasi Remote & Transfer Data ke Neon
+
+Untuk staging dan production (Neon PostgreSQL 17), gunakan `DATABASE_DIRECT_URL` (koneksi direct non-pooler dengan TLS). Tooling menolak target `localhost` / `127.0.0.1` saat memakai flag `--remote`.
+
+```bash
+npm run db:migrate:remote
+npm run db:verify:remote
+```
+
+Untuk menyalin data keuangan lokal ke PostgreSQL remote:
+
+```bash
+npm run db:dump:local
+npm run db:reconcile
+npm run db:restore:remote -- /tmp/kasin-local-backup.dump --confirm-remote
+npm run db:reconcile:remote
+```
+
+Bandingkan output JSON `db:reconcile` dan `db:reconcile:remote` (jumlah akun, transaksi, saldo total, dan total per tipe) sebelum membuka akses produksi.
