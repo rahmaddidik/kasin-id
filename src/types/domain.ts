@@ -232,7 +232,6 @@ export interface DashboardSummaryResponse {
   totalExpense: number;
   totalAssets: number;
   privacyMasked?: boolean;
-  aiInsight: string;
   categories: CategorySummaryItem[];
   recentTransactions: Transaction[];
   unreadNotificationCount: number;
@@ -362,6 +361,11 @@ export interface AnalyticsComparisonRow {
 export interface AnalyticsReportResponse {
   period: PeriodScope;
   periodTitle: string;
+  cashflowSummary?: {
+    incomeCount: number;
+    expenseCount: number;
+    elapsedDays: number;
+  };
   transactionWindow?: {
     startsAt: string;
     endsAt: string;

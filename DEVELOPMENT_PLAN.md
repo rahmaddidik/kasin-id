@@ -41,6 +41,52 @@
 
 Lint dan TypeScript lulus pada pemeriksaan working tree 22 Desember 2026. Perubahan optimasi masih dalam pengerjaan.
 
+### Post-MVP — AI Saran Dashboard (implementasi lokal selesai, 23 Desember 2026)
+
+**Tujuan:** Banner Home memberikan satu saran singkat, relevan, dan dapat ditindaklanjuti berdasarkan transaksi, cashflow, budget, dan target Saving buku kas aktif. Saran mengikuti periode Hari, Minggu, Bulan, atau Tahun yang dipilih. Tampilan mempertahankan komponen `AiCalloutBanner` dan tema Kasin.ID.
+
+**Kondisi saat ini:** Saran Home diambil dari endpoint AI Dashboard terpisah. Migrasi `0014_dashboard_insights.sql` memperluas cache `ai_insights` dan menambahkan pencatatan upaya generasi. Gemini menentukan kandidat dan variasi kalimat yang sudah dihitung di server, sehingga hasil tetap berdasarkan fakta ledger. Saran lokal tersedia saat menunggu Gemini, gagal, atau mencapai cooldown/kuota. Migrasi lokal telah diterapkan; migrasi dan deployment produksi masih diperlukan.
+
+#### 1. Agregasi dan prioritas saran
+
+- [x] Hitung pemasukan, pengeluaran, net cashflow, jumlah transaksi, dan pengeluaran per kategori/subkategori dari ledger di server. Gunakan batas periode household yang sama dengan Home dan Analytics, termasuk cut-off bulanan dan zona waktu.
+- [x] Bandingkan pengeluaran dengan periode sebelumnya yang setara panjang waktu berjalan. Jika pembanding nol, gunakan keterangan nominal atau aktivitas baru tanpa persentase kenaikan.
+- [x] Ambil realisasi dan limit budget, sisa hari periode bulanan, serta realisasi Saving dan target yang memang dikonfigurasi. Bedakan periode cashflow terpilih dari konteks budget bulanan. Transfer antar rekening dikecualikan dari pengeluaran; transfer Saving dihitung sesuai aturan budget.
+- [x] Bentuk kandidat saran berdasarkan fakta terukur. Prioritas awal meliputi defisit, budget terlampaui atau mendekati batas (misalnya 80%), kenaikan pengeluaran berulang yang material, kekurangan target Saving, lalu apresiasi surplus. Ambang materialitas dapat dikalibrasi dari data uji. Bila data belum cukup, sarankan pencatatan transaksi.
+- [x] Hitung semua angka dan batas penghematan di server. Saran penghematan hanya memakai pengeluaran yang relevan dan dapat dikurangi. Target Saving dinyatakan sebagai target, bukan prediksi pasti.
+
+#### 2. Gemini dan kontrak API
+
+- [x] Gunakan kembali client/model Gemini yang sudah dikonfigurasi. Buat generator khusus saran Dashboard dengan input agregat minimum, tanpa nama pengguna, identitas rekening, struk, catatan transaksi, atau informasi pribadi yang tidak diperlukan.
+- [x] Minta Gemini memilih kandidat paling relevan dan satu dari dua variasi kalimat Bahasa Indonesia. Structured output memuat ID kandidat dan pilihan wording. Validasi pilihan dengan Zod, dan render nominal dari fakta server menggunakan formatter Rupiah. Respons tidak valid menggunakan kandidat lokal berprioritas tertinggi.
+- [x] Tambahkan GET dan POST `/api/v1/ai/dashboard-insight`. GET menyediakan saran tersimpan atau fallback dari data terbaru. POST membuat/memperbarui saran dari periode yang diizinkan setelah autentikasi dan verifikasi membership server. Client mengirim periode saja. Respons mencakup saran, engine, periode, waktu generasi, status kesegaran, dan tujuan navigasi yang ditentukan server.
+- [x] Gunakan label AI Saran hanya untuk hasil Gemini yang valid; label Saran untuk fallback. Kegagalan Gemini tidak menyebabkan Home gagal. Pertahankan alur refresh dan notifikasi insight manual Analytics, sementara pembaruan banner otomatis tidak menambah notifikasi.
+
+#### 3. Cache, biaya dan konsistensi
+
+- [x] Reuse `ai_insights` dengan kunci household dan periode aktual (awal periode sesuai kalender/cut-off household). Tambahkan metadata fingerprint input, versi prompt dan koordinasi generasi melalui migrasi bila diperlukan. Perhitungan fingerprint hanya memakai fakta yang memengaruhi saran agar perubahan status baca notifikasi atau perubahan cache tidak memicu AI.
+- [x] Kebijakan awal: pakai hasil tersimpan selama input relevan sama; perbarui jika fakta material berubah atau periode berganti. Batasi generasi otomatis untuk periode yang sama paling sering sekali per jam, dengan batas total awal delapan panggilan per household per hari. Saran lokal dari data terbaru dipakai selama cooldown atau kuota habis jika saran tersimpan sudah tidak sesuai.
+- [x] Terapkan klaim generasi atomik dengan cooldown satu jam untuk mencegah request bersamaan dari beberapa perangkat/anggota memanggil Gemini berulang kali. Lepaskan koneksi/transaksi database sebelum menunggu provider; cek fingerprint sebelum menyimpan hasil agar respons lama tidak menimpa fakta baru. Terapkan backoff untuk timeout atau kuota provider.
+- [x] Gunakan invalidasi TanStack Query dan sinkronisasi household yang sudah ada ketika transaksi, budget, Saving, atau cut-off berubah, termasuk koreksi dan penghapusan transaksi dari perangkat anggota. Cegah loop generasi dari trigger sinkronisasi pada penyimpanan `ai_insights`.
+
+#### 4. Integrasi Dashboard
+
+- [x] Tambahkan service dan query hook dengan cache key workspace + periode. Ambil saran secara independen dari query summary Home, lalu minta generasi background ketika cache perlu pembaruan. Gunakan saran lokal saat menunggu; cache hasil valid dapat dipakai kembali saat navigasi dan refresh.
+- [x] Tampilkan satu banner sesuai referensi dengan badge AI Saran, ikon Sparkles, dan satu saran terukur. Gunakan theme tokens dan komponen yang ada. Tautkan ke Analytics dengan periode aktif, atau Budget/Saving bila saran membahas target terkait.
+- [x] Dalam mode privasi nominal, render versi saran tanpa angka sensitif atau sembunyikan nominal berdasarkan fakta terstruktur. Pastikan scope cache terisolasi dan saran dari periode atau buku kas lama tidak muncul saat pindah pilihan. Demo memakai data mock terukur tanpa panggilan Gemini.
+- [x] Contoh ilustratif (angka berasal dari fixture pengujian): “Makan & Minuman naik 33% dibanding minggu sebelumnya. Usahakan hemat Rp 250.000 untuk mendekati target Saving Rp 4.000.000 bulan ini.” Angka tersebut hanya muncul bila fakta dan target yang sesuai tersedia di buku kas.
+
+#### 5. Kriteria penerimaan dan verifikasi
+
+- [x] Saran berubah secara masuk akal setelah transaksi, budget, atau target Saving diperbarui, mengikuti periode serta cut-off aktif.
+- [x] Uji defisit, surplus, budget nol, budget melebihi limit, pembanding nol, transfer, data kosong, serta respons Gemini yang keliru, gagal, atau timeout.
+- [x] Uji owner/member, pergantian household/periode, cache hit, cooldown, batas harian, dua request bersamaan, hasil lama, dan mode privasi. Pastikan Home tetap dapat digunakan ketika AI sedang memproses dan tidak ada notifikasi berulang.
+- [x] Uji database dengan Gemini tiruan serta satu smoke test provider nyata memakai data sintetis. Jalankan `npm run lint:fix`, `npm run verify`, `npm run db:verify:ai`, `npm run db:verify:budget-analytics`, `npm run build`, lalu uji browser mobile.
+
+**Hasil verifikasi:** `npm run lint:fix`, `npm run verify`, `npm run db:verify:ai`, `npm run db:verify:budget-analytics`, dan `npm run build` lulus. Gemini asli dengan fixture sintetis berhasil menghasilkan pilihan saran yang valid. Uji browser Chrome pada lebar 390 px dengan sesi sintetis memverifikasi badge AI Saran, privasi nominal, sinkronisasi transaksi menjadi saran lokal terbaru, refresh, dan perpindahan periode. Guest ditolak dan owner/member memperoleh saran household yang sama; household lain terisolasi. Satu percobaan browser ulang mencapai timeout menunggu badge AI, lalu pengulangan terdiagnostik berhasil. Tidak ada data keuangan pengguna yang dipakai untuk QA provider nyata.
+
+- [ ] Terapkan migrasi 0014 dan deployment build terbaru ke lingkungan produksi ketika siap.
+
 ### Final QA MVP — 22 Desember 2026 (catatan pengujian lokal)
 
 Pengujian lokal memakai build produksi Next.js, Chromium, sesi Google sintetis owner/member pada satu buku kas, dan satu owner pada buku kas terpisah. Data uji dibuat dalam skema PostgreSQL sementara dengan migrasi 0001–0011. Skema dihapus setelah setiap pengujian. Audio, gambar struk, dan PDF mutasi dibuat khusus untuk QA.

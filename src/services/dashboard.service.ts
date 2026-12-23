@@ -51,8 +51,6 @@ export const dashboardService = {
         totalIncome,
         totalExpense,
         totalAssets: calculateNetWorth(ledgerStore.accounts),
-        aiInsight:
-          "Makan & Minuman naik 14% minggu ini. Hemat Rp 250rb agar Saving capai Rp 4jt.",
         categories,
         recentTransactions: sorted.slice(0, 10),
         unreadNotificationCount,

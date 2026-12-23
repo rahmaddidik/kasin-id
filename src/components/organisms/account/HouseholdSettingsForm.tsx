@@ -37,10 +37,7 @@ export function HouseholdSettingsForm({
     defaultValues: {
       householdName: settings.householdName,
       cutoffDay: String(settings.cutoffDay),
-      estimatedMonthlyIncome:
-        settings.estimatedMonthlyIncome == null
-          ? ""
-          : String(settings.estimatedMonthlyIncome),
+      estimatedMonthlyIncome: settings.estimatedMonthlyIncome ?? null,
     },
   });
 
@@ -48,10 +45,7 @@ export function HouseholdSettingsForm({
     form.reset({
       householdName: settings.householdName,
       cutoffDay: String(settings.cutoffDay),
-      estimatedMonthlyIncome:
-        settings.estimatedMonthlyIncome == null
-          ? ""
-          : String(settings.estimatedMonthlyIncome),
+      estimatedMonthlyIncome: settings.estimatedMonthlyIncome ?? null,
     });
   }, [
     form,
@@ -61,7 +55,7 @@ export function HouseholdSettingsForm({
   ]);
 
   return (
-    <ListItem>
+    <ListItem disablePadding>
       <FormProvider {...form}>
         <Box
           component="form"
@@ -71,10 +65,7 @@ export function HouseholdSettingsForm({
               {
                 householdName: values.householdName,
                 cutoffDay: Number(values.cutoffDay),
-                estimatedMonthlyIncome:
-                  values.estimatedMonthlyIncome === ""
-                    ? null
-                    : Number(values.estimatedMonthlyIncome),
+                estimatedMonthlyIncome: values.estimatedMonthlyIncome,
               },
               {
                 onSuccess: () => showSnackbar("Pengaturan buku kas disimpan"),
@@ -100,8 +91,10 @@ export function HouseholdSettingsForm({
           />
           <FormTextField<HouseholdSettingsFormData>
             name="estimatedMonthlyIncome"
-            label="Perkiraan pendapatan bulanan (Rp)"
-            inputMode="numeric"
+            label="Perkiraan pendapatan bulanan"
+            prefixText="Rp"
+            formatCurrency
+            nullableCurrency
           />
           <Button
             type="submit"
@@ -121,6 +114,12 @@ export function HouseholdSettingsForm({
 
 // #region STYLES
 const styles = generateSxStyle({
-  form: { display: "flex", flexDirection: "column", gap: 2, width: "100%" },
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 3,
+    width: "100%",
+    pb: 3,
+  },
 });
 // #endregion

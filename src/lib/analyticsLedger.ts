@@ -322,6 +322,18 @@ export async function readHouseholdAnalyticsReport(
         : curTotals.netCashflow >= 0
           ? `Surplus ${formatRupiah(curTotals.netCashflow, { compact: true })} dengan ${curTotals.txCount} transaksi tercatat pada periode ini.`
           : `Pengeluaran melebihi pemasukan sebesar ${formatRupiah(Math.abs(curTotals.netCashflow), { compact: true })}. Tinjau pos pengeluaran utama.`,
+    cashflowSummary: {
+      incomeCount: curTotals.incomeCount,
+      expenseCount: curTotals.expenseCount,
+      elapsedDays: Math.max(
+        1,
+        Math.ceil(
+          (Math.min(currentWindow.end.getTime(), now.getTime() + 1) -
+            currentWindow.start.getTime()) /
+            86_400_000,
+        ),
+      ),
+    },
     txCount: curTotals.txCount,
   };
 }

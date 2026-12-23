@@ -129,6 +129,7 @@ export const OCTOBER_PRESET_REPORT: AnalyticsReportResponse = {
   healthBadgePositive: true,
   healthDescription:
     "Surplus Oktober 2026 stabil di Rp 7,4jt dengan pengeluaran Operasional terkendali.",
+  cashflowSummary: { incomeCount: 4, expenseCount: 12, elapsedDays: 31 },
   txCount: 16,
 };
 
@@ -285,6 +286,7 @@ export const WEEK_CURRENT_REPORT: AnalyticsReportResponse = {
   healthBadgePositive: true,
   healthDescription:
     "Senin sempat defisit -Rp 300rb namun cepat pulih. Jaga budget akhir pekan di bawah Rp 350rb.",
+  cashflowSummary: { incomeCount: 2, expenseCount: 6, elapsedDays: 7 },
   txCount: 8,
 };
 
@@ -437,5 +439,6 @@ export const WEEK_PREV_REPORT: AnalyticsReportResponse = {
   healthBadgeLabel: "Stabil",
   healthBadgePositive: true,
   healthDescription: "Minggu kedua ditutup tipis surplus +Rp 120rb.",
+  cashflowSummary: { incomeCount: 2, expenseCount: 4, elapsedDays: 7 },
   txCount: 6,
 };

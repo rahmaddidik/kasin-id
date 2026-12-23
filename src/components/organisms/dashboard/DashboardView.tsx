@@ -21,6 +21,7 @@ import { SummaryMetric } from "@/components/molecules/SummaryMetric";
 import { TransactionRow } from "@/components/molecules/TransactionRow";
 import { PATH } from "@/constants/paths";
 import { useDashboardQuery } from "@/hooks/queries/useDashboard";
+import { useDashboardInsight } from "@/hooks/queries/useDashboardInsight";
 import { usePrefetchMainPages } from "@/hooks/queries/usePrefetchMainPages";
 import {
   useHouseholdSettingsQuery,
@@ -65,6 +66,11 @@ export const DashboardView = () => {
       },
     );
   };
+
+  const insightQuery = useDashboardInsight(period);
+  const insight = isUnavailableQueryData(insightQuery.error)
+    ? undefined
+    : insightQuery.data;
 
   const statusPill = data
     ? formatCashflowStatusPill(
@@ -136,12 +142,18 @@ export const DashboardView = () => {
             </HeroSummaryCard>
 
             <AiCalloutBanner
-              href={PATH.analytics}
+              href={insight?.href ?? `${PATH.analytics}?period=${period}`}
               icon={<Sparkles size={13} />}
-              badgeLabel={isHousehold ? "Saran" : "AI Saran"}
+              badgeLabel={insight?.engine === "gemini" ? "AI Saran" : "Saran"}
             >
-              <Typography variant="caption" color="brand.aiText">
-                {data.aiInsight}
+              <Typography variant="caption" color="inherit">
+                {insight
+                  ? masked
+                    ? insight.privateInsight
+                    : insight.insight
+                  : insightQuery.isError
+                    ? "Tinjau ringkasan cashflow untuk melihat kondisi keuanganmu."
+                    : "Menyiapkan saran cashflow..."}
               </Typography>
             </AiCalloutBanner>
 

@@ -19,13 +19,33 @@ import type { WorkspaceMode } from "@/types/workspace";
 import {
   calculateCategorySummary,
   calculatePeriodCashflow,
+  filterTransactionsByPeriod,
 } from "@/utils/cashflow";
+import { formatIsoDate, getReferenceNow } from "@/utils/dateFormat";
 import { canUseMock } from "@/utils/featureAvailability";
 import { formatRupiah } from "@/utils/formatCurrency";
 import { apiClient } from "./apiClient";
 
 const BASE_NOV_INCOME = 22_500_000;
 const BASE_NOV_EXPENSE = 13_300_000;
+
+const buildLiveSummary = (period: "month" | "year") => {
+  const now = getReferenceNow();
+  const date = formatIsoDate(now);
+  const transactions = filterTransactionsByPeriod(
+    ledgerStore.transactions,
+    period,
+    now,
+  );
+  const start =
+    period === "month" ? `${date.slice(0, 7)}-01` : `${date.slice(0, 4)}-01-01`;
+  return {
+    incomeCount: transactions.filter((tx) => tx.type === "income").length,
+    expenseCount: transactions.filter((tx) => tx.type === "expense").length,
+    elapsedDays:
+      Math.round((Date.parse(date) - Date.parse(start)) / 86_400_000) + 1,
+  };
+};
 
 const buildMonthReport = (offset: number): AnalyticsReportResponse => {
   if (offset < 0) return OCTOBER_PRESET_REPORT;
@@ -181,6 +201,7 @@ const buildMonthReport = (offset: number): AnalyticsReportResponse => {
       live.netCashflow >= 0
         ? "Surplus naik Rp 1jt vs Okt. Pindahkan Rp 750rb ke Bibit untuk percepat Dana Darurat."
         : "Pengeluaran melampaui target bulan ini. Tinjau ulang pos Operasional non-rutin.",
+    cashflowSummary: buildLiveSummary("month"),
     txCount: ledgerStore.transactions.filter((tx) =>
       tx.occurredAt.startsWith("2026-11"),
     ).length,
@@ -300,6 +321,7 @@ const buildYearReport = (offset: number): AnalyticsReportResponse => {
     healthBadgePositive: true,
     healthDescription:
       "Akumulasi surplus YTD Rp 84jt (+24% YoY). Pertumbuhan tabungan konsisten meningkat sejak kuartal 3.",
+    cashflowSummary: buildLiveSummary("year"),
     txCount: 184,
   };
 };

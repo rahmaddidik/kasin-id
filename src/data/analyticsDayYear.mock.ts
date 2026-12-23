@@ -120,6 +120,7 @@ export const DAY_CURRENT_REPORT: AnalyticsReportResponse = {
   healthBadgePositive: false,
   healthDescription:
     "Pengeluaran hari ini 2,1x rata-rata karena bayar listrik. Target bulanan masih aman surplus.",
+  cashflowSummary: { incomeCount: 1, expenseCount: 3, elapsedDays: 1 },
   txCount: 4,
 };
 
@@ -229,6 +230,7 @@ export const DAY_PREV_REPORT: AnalyticsReportResponse = {
   healthBadgePositive: true,
   healthDescription:
     "Belanja 19 Nov masih berada di bawah batas aman harian keluarga.",
+  cashflowSummary: { incomeCount: 0, expenseCount: 3, elapsedDays: 1 },
   txCount: 3,
 };
 
@@ -382,5 +384,6 @@ export const YEAR_PREV_REPORT: AnalyticsReportResponse = {
   healthBadgePositive: true,
   healthDescription:
     "Akumulasi tabungan tahun 2025 tumbuh 18% dibanding tahun sebelumnya.",
+  cashflowSummary: { incomeCount: 24, expenseCount: 140, elapsedDays: 365 },
   txCount: 164,
 };

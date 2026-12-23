@@ -17,6 +17,8 @@ export const transactionKeys = {
 
 export const dashboardKeys = {
   all: (scope: string) => [...ledgerScopeKey(scope), "dashboard"] as const,
+  insight: (scope: string, period: PeriodScope) =>
+    [...dashboardKeys.all(scope), "insight", period] as const,
   summary: (scope: string, period: PeriodScope) =>
     [...dashboardKeys.all(scope), "summary", period] as const,
 };

@@ -7,13 +7,11 @@ export const householdSettingsSchema = z.object({
     .min(2, "Nama rumah tangga minimal 2 karakter")
     .max(120),
   estimatedMonthlyIncome: z
-    .string()
-    .refine(
-      (value) =>
-        value === "" ||
-        (/^\d+$/.test(value) && Number.isSafeInteger(Number(value))),
-      "Pendapatan harus berupa rupiah bulat",
-    ),
+    .number()
+    .int("Pendapatan harus berupa rupiah bulat")
+    .nonnegative()
+    .max(Number.MAX_SAFE_INTEGER)
+    .nullable(),
   cutoffDay: z
     .string()
     .regex(/^(?:[1-9]|[12][0-9]|3[01])$/, "Tanggal cut-off wajib 1–31"),

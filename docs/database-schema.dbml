@@ -432,15 +432,30 @@ Table ai_insights {
   id uuid [pk]
   household_id uuid [not null, ref: > households.id]
   period_scope period_scope [not null]
-  period_key varchar(16) [not null, note: 'Contoh: 2026-11, 2026-W47']
+  period_key varchar(16) [not null, note: 'Tanggal awal periode aktif Dashboard, YYYY-MM-DD']
   health_score smallint
   title varchar(160) [not null]
   summary text [not null]
   engine varchar(24) [not null, note: 'gemini | smart-local']
   generated_at timestamptz [not null, default: `now()`]
+  input_fingerprint text
+  private_summary text
+  target_href text
 
   indexes {
     (household_id, period_scope, period_key) [unique]
+  }
+}
+
+Table dashboard_insight_attempts {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  period_scope period_scope [not null]
+  period_key varchar(16) [not null]
+  attempted_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (household_id, attempted_at)
   }
 }
 
@@ -491,4 +506,5 @@ TableGroup budget_planner [color: #10B981] {
 TableGroup notifications_ai [color: #F59E0B] {
   notifications
   ai_insights
+  dashboard_insight_attempts
 }

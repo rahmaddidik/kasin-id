@@ -205,3 +205,19 @@ export const aiBatchCreateSchema = aiReviewFormSchema.superRefine(
     });
   },
 );
+
+export const dashboardInsightPeriodSchema = z.enum([
+  "day",
+  "week",
+  "month",
+  "year",
+]);
+
+export const dashboardInsightRequestSchema = z.strictObject({
+  period: dashboardInsightPeriodSchema,
+});
+
+export const dashboardInsightSelectionSchema = z.object({
+  candidateId: z.string().min(1),
+  wording: z.enum(["first", "second"]),
+});

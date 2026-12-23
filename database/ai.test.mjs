@@ -282,7 +282,99 @@ test("Gemini extraction validates media, normalizes accounts and dates, and neve
   }
 });
 
-test("AI batch saves confirmed transactions and receipt items atomically, and retries cannot duplicate balances", async () => {
+const { buildInsightCandidates } = await import(
+  "../src/utils/dashboardInsight.ts"
+);
+const { selectDashboardInsight } = await import(
+  "../src/lib/dashboardInsightGemini.ts"
+);
+const { configureHouseholdMonthlyBudget } = await import(
+  "../src/lib/budgetsLedger.ts"
+);
+const { createHouseholdPlanner } = await import("../src/lib/plannersLedger.ts");
+const { readHouseholdDashboardInsight, generateHouseholdDashboardInsight } =
+  await import("../src/lib/dashboardInsightLedger.ts");
+
+test("Dashboard AI selects grounded advice and rejects invented candidates", async () => {
+  const facts = {
+    period: "week",
+    income: 3_000_000,
+    expense: 1_000_000,
+    count: 3,
+    spending: [
+      {
+        label: "Makan & Minuman",
+        current: 1_000_000,
+        previous: 750_000,
+        canReduce: true,
+      },
+    ],
+    categories: [
+      { key: "saving", label: "Saving", spent: 3_750_000, limit: 4_000_000 },
+    ],
+    plannerGap: 0,
+  };
+  const candidates = buildInsightCandidates(facts);
+  assert.equal(candidates[0].id, "spending-increase");
+  assert.match(candidates[0].messages[0], /33%/);
+  assert.match(candidates[0].messages[0], /Rp 250.000/);
+  assert.match(candidates[0].messages[0], /Rp 4.000.000/);
+  assert.doesNotMatch(candidates[0].privateMessage, /[0-9]|Rp/);
+  assert.equal(buildInsightCandidates({ ...facts, count: 0 })[0].id, "empty");
+  assert.equal(
+    buildInsightCandidates({ ...facts, income: 500_000 })[0].id,
+    "deficit",
+  );
+  assert.equal(
+    buildInsightCandidates({
+      ...facts,
+      spending: [
+        {
+          label: "Makan & Minuman",
+          current: 500_000,
+          previous: 0,
+          canReduce: true,
+        },
+      ],
+      categories: [],
+    })[0].id,
+    "new-spending",
+  );
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.GEMINI_API_KEY;
+  try {
+    process.env.GEMINI_API_KEY = "qa-synthetic-key";
+    const respond = (candidateId) => async () =>
+      Response.json({
+        candidates: [
+          {
+            content: {
+              role: "model",
+              parts: [
+                { text: JSON.stringify({ candidateId, wording: "second" }) },
+              ],
+            },
+            finishReason: "STOP",
+          },
+        ],
+      });
+    globalThis.fetch = respond("spending-increase");
+    const selected = await selectDashboardInsight(candidates);
+    assert.equal(selected.insight, candidates[0].messages[1]);
+    globalThis.fetch = respond("invented");
+    assert.equal(await selectDashboardInsight(candidates), null);
+    globalThis.fetch = async () => {
+      throw new DOMException("QA timeout", "TimeoutError");
+    };
+    assert.equal(await selectDashboardInsight(candidates), null);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalKey;
+  }
+});
+
+test("AI batch ledger and Dashboard insight cache preserve household data and prevent duplicate requests", async () => {
   const url = new URL(
     process.env.DATABASE_URL ??
       "postgresql://rumta:rumta_local@127.0.0.1:5432/rumta",
@@ -471,6 +563,159 @@ test("AI batch saves confirmed transactions and receipt items atomically, and re
       ).totalCount,
       2,
     );
+
+    const readAdvice = (period, date = now, household = owner.householdId) =>
+      readHouseholdDashboardInsight(pool, household, period, date, true);
+    const emptyAdvice = await readAdvice(
+      "day",
+      new Date(now.getTime() + 86_400_000),
+      other.householdId,
+    );
+    assert.equal(emptyAdvice.engine, "smart-local");
+    assert.equal(emptyAdvice.canGenerate, false);
+    const initial = await readAdvice("month");
+    assert.equal(initial.canGenerate, true);
+    assert.match(initial.insight, /Groceries/);
+    const day = await readAdvice("day");
+    assert.equal(day.periodKey, "2026-12-20");
+    assert.equal((await readAdvice("week")).periodKey, "2026-12-14");
+    assert.equal((await readAdvice("year")).periodKey, "2026-01-01");
+    let calls = 0;
+    const select = async (candidates) => {
+      calls++;
+      return { candidate: candidates[0], insight: candidates[0].messages[1] };
+    };
+    const generateAdvice = (period, date = now, selection = select) =>
+      generateHouseholdDashboardInsight(pool, owner.householdId, period, {
+        now: () => date,
+        aiAvailable: true,
+        select: selection,
+      });
+    const result = await Promise.all([
+      generateAdvice("month"),
+      generateAdvice("month"),
+    ]);
+    assert.equal(calls, 1);
+    assert.ok(result.some((item) => item.engine === "gemini"));
+    const cached = await readAdvice("month");
+    assert.equal(cached.engine, "gemini");
+    assert.equal(cached.canGenerate, false);
+    assert.doesNotMatch(cached.privateInsight, /[0-9]|Rp/);
+    const cacheHit = await generateAdvice("month");
+    assert.equal(cacheHit.insight, cached.insight);
+    assert.equal(calls, 1);
+    await commit([
+      { ...expense, id: randomUUID(), amount: 100_000, items: undefined },
+    ]);
+    const changed = await readAdvice("month");
+    assert.notEqual(changed.fingerprint, cached.fingerprint);
+    assert.equal(changed.engine, "smart-local");
+    assert.equal(changed.canGenerate, false);
+    assert.match(changed.insight, /250.000/);
+    assert.ok(changed.retryAt);
+    const later = new Date(now.getTime() + 3_600_001);
+    assert.equal((await readAdvice("month", later)).canGenerate, true);
+    const failed = await generateAdvice("month", later, async () => null);
+    assert.equal(failed.engine, "smart-local");
+    assert.equal(failed.canGenerate, false);
+    const staleResult = await generateAdvice(
+      "week",
+      later,
+      async (candidates) => {
+        await commit([{ ...income, id: randomUUID(), amount: 50_000 }]);
+        return { candidate: candidates[0], insight: candidates[0].messages[1] };
+      },
+    );
+    assert.equal(staleResult.engine, "smart-local");
+    assert.equal(staleResult.canGenerate, false);
+    await pool.query(
+      `INSERT INTO dashboard_insight_attempts (id, household_id, period_scope, period_key, attempted_at)
+       SELECT gen_random_uuid(), $1, 'year', '2026-01-01', $2::timestamptz
+       FROM generate_series(1, 5)`,
+      [owner.householdId, later],
+    );
+    const limited = await readAdvice("day", later);
+    assert.equal(limited.canGenerate, false);
+    assert.equal(limited.retryAt, "2026-12-20T17:00:00.000Z");
+    await commit([
+      {
+        ...expense,
+        id: randomUUID(),
+        amount: 100_000,
+        items: undefined,
+        occurredAt: "2026-12-13T03:00:00.000Z",
+      },
+      {
+        ...expense,
+        id: randomUUID(),
+        amount: 500_000,
+        items: undefined,
+        occurredAt: "2026-12-13T05:00:00.000Z",
+      },
+    ]);
+    const comparable = await readAdvice("week");
+    assert.match(comparable.insight, /150%/);
+    await configureHouseholdMonthlyBudget(
+      pool,
+      owner.householdId,
+      {
+        operasional: 200_000,
+        cicilan: 0,
+        pendidikan: 0,
+        saving: 300_000,
+      },
+      now,
+    );
+    const overBudget = await readAdvice("week");
+    assert.match(overBudget.insight, /Operasional/);
+    assert.notEqual(overBudget.fingerprint, comparable.fingerprint);
+    assert.equal(overBudget.href, "/budget");
+    await configureHouseholdMonthlyBudget(
+      pool,
+      owner.householdId,
+      {
+        operasional: 2_000_000,
+        cicilan: 0,
+        pendidikan: 0,
+        saving: 300_000,
+      },
+      now,
+    );
+    const withSaving = await readAdvice("week");
+    assert.match(withSaving.insight, /150%/);
+    assert.match(withSaving.insight, /Rp 150.000/);
+    assert.notEqual(withSaving.fingerprint, overBudget.fingerprint);
+    await createHouseholdPlanner(
+      pool,
+      owner.householdId,
+      {
+        name: "QA Planner",
+        description: "Synthetic",
+        iconKey: "plane",
+        targetAmount: 1_500_000,
+        monthsRemaining: 6,
+        targetMonthLabel: "Jun 2027",
+        note: "",
+      },
+      now,
+    );
+    const withPlanner = await readAdvice("week");
+    assert.notEqual(withPlanner.fingerprint, withSaving.fingerprint);
+    const notificationCount = await pool.query(
+      "SELECT count(*)::int AS count FROM notifications WHERE household_id = $1 AND category = 'ai'",
+      [owner.householdId],
+    );
+    assert.equal(notificationCount.rows[0].count, 0);
+    await pool.query("UPDATE households SET cutoff_day = 5 WHERE id = $1", [
+      other.householdId,
+    ]);
+    const cutoffAdvice = await readAdvice(
+      "month",
+      new Date("2027-01-10T04:00:00Z"),
+      other.householdId,
+    );
+    assert.equal(cutoffAdvice.periodKey, "2027-01-05");
+    assert.equal(cutoffAdvice.canGenerate, false);
   } finally {
     await pool.end();
     if (created) await admin.query(`DROP SCHEMA ${schema} CASCADE`);

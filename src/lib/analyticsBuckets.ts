@@ -100,12 +100,10 @@ export const sumWindowCashflow = (
   const inWindow = rows.filter(
     (row) => row.occurred_at >= start && row.occurred_at < end,
   );
-  const income = inWindow
-    .filter((row) => row.type === "income")
-    .reduce((sum, row) => sum + Number(row.amount), 0);
-  const expense = inWindow
-    .filter((row) => row.type === "expense")
-    .reduce((sum, row) => sum + Number(row.amount), 0);
+  const incomeRows = inWindow.filter((row) => row.type === "income");
+  const expenseRows = inWindow.filter((row) => row.type === "expense");
+  const income = incomeRows.reduce((sum, row) => sum + Number(row.amount), 0);
+  const expense = expenseRows.reduce((sum, row) => sum + Number(row.amount), 0);
 
   const categorySpent = new Map<CategoryGroupKey, number>();
   for (const key of CATEGORY_GROUP_KEYS) {
@@ -124,6 +122,8 @@ export const sumWindowCashflow = (
     expense,
     netCashflow: income - expense,
     txCount: inWindow.length,
+    incomeCount: incomeRows.length,
+    expenseCount: expenseRows.length,
     categorySpent,
   };
 };

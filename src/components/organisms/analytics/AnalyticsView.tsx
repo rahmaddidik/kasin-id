@@ -11,6 +11,7 @@ import { useState } from "react";
 import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
 import { MainPageHeader } from "@/components/molecules/MainPageHeader";
 import { PeriodSwitcher } from "@/components/molecules/PeriodSwitcher";
+import { AnalyticsCashflowSummaryCard } from "@/components/organisms/analytics/AnalyticsCashflowSummaryCard";
 import { AnalyticsCategoryComparisonCard } from "@/components/organisms/analytics/AnalyticsCategoryComparisonCard";
 import { AnalyticsChartCard } from "@/components/organisms/analytics/AnalyticsChartCard";
 import { AnalyticsHealthCard } from "@/components/organisms/analytics/AnalyticsHealthCard";
@@ -159,6 +160,8 @@ export const AnalyticsView = () => {
               masked={masked}
               onChangeMode={setChartMode}
             />
+
+            <AnalyticsCashflowSummaryCard report={data} masked={masked} />
 
             <AnalyticsCategoryComparisonCard
               title={data.comparisonSectionTitle}

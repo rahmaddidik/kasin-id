@@ -31,6 +31,7 @@ export interface FormTextFieldProps<T extends FieldValues> {
   minRows?: number;
   prefixText?: string;
   formatCurrency?: boolean;
+  nullableCurrency?: boolean;
   endAdornment?: ReactNode;
 }
 // #endregion
@@ -50,6 +51,7 @@ export const FormTextField = <T extends FieldValues>({
   minRows,
   prefixText,
   formatCurrency = false,
+  nullableCurrency = false,
   endAdornment,
 }: FormTextFieldProps<T>) => {
   const { control } = useFormContext<T>();
@@ -104,7 +106,7 @@ export const FormTextField = <T extends FieldValues>({
       name={name}
       render={({ field, fieldState }) => {
         const displayValue = formatCurrency
-          ? Number(field.value) > 0
+          ? (nullableCurrency ? field.value != null : Number(field.value) > 0)
             ? formatThousands(Number(field.value))
             : ""
           : isNumberOnly
@@ -120,7 +122,11 @@ export const FormTextField = <T extends FieldValues>({
             value={displayValue}
             onChange={(event) => {
               if (formatCurrency) {
-                field.onChange(parseCurrencyDigits(event.target.value));
+                field.onChange(
+                  nullableCurrency && event.target.value === ""
+                    ? null
+                    : parseCurrencyDigits(event.target.value),
+                );
                 return;
               }
               if (isNumberOnly) {

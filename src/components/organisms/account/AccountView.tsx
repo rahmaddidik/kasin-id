@@ -171,12 +171,13 @@ export function AccountView({ memberships = [] }: AccountViewProps) {
                       expandIcon={
                         <ChevronDown size={sizeTokens.iconSizeSmall} />
                       }
+                      sx={{ p: 0 }}
                     >
                       <Typography variant="body2Semibold">
                         Ubah buku kas
                       </Typography>
                     </AccordionSummary>
-                    <AccordionDetails>
+                    <AccordionDetails sx={{ p: 0 }}>
                       <HouseholdSettingsForm settings={settings} />
                     </AccordionDetails>
                   </Accordion>

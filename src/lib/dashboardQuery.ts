@@ -114,7 +114,6 @@ export async function queryDashboardSummary(
       totalExpense,
       totalAssets: Number(row.total_assets),
       privacyMasked: Boolean(row.privacy_masked),
-      aiInsight: "Catat transaksi rutin untuk melihat pola pengeluaranmu.",
       categories: budget.categories.map(
         ({ key, label, spent, limit, percentage }) => ({
           key,
