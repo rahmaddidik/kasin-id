@@ -6,6 +6,15 @@ import type {
 
 export const ledgerScopeKey = (scope: string) => ["ledger", scope] as const;
 
+export const chatKeys = {
+  all: (identity: string) => ["chat", identity] as const,
+  history: (identity: string) =>
+    [...chatKeys.all(identity), "history"] as const,
+  quota: (identity: string) => [...chatKeys.all(identity), "quota"] as const,
+  room: (identity: string, id: string) =>
+    [...chatKeys.all(identity), "room", id] as const,
+};
+
 export const transactionKeys = {
   all: (scope: string) => [...ledgerScopeKey(scope), "transactions"] as const,
   list: (scope: string, params: TransactionListParams) =>

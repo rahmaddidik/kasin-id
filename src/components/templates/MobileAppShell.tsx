@@ -2,7 +2,10 @@
 
 // #region IMPORT
 import Box from "@mui/material/Box";
+import Fab from "@mui/material/Fab";
 import { useQueryClient } from "@tanstack/react-query";
+import { Sparkles } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   type ReactNode,
@@ -44,7 +47,7 @@ export const MobileAppShell = ({
 }: MobileAppShellProps) => {
   const pathname = usePathname();
   const queryClient = useQueryClient();
-  const { cacheScope } = useAppWorkspace();
+  const { cacheScope, chatEnabled } = useAppWorkspace();
   const mainRef = useRef<HTMLElement | null>(null);
   const lastPathnameRef = useRef(pathname);
   const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null);
@@ -60,6 +63,7 @@ export const MobileAppShell = ({
     pathname !== PATH.accountCategories &&
     pathname !== PATH.accountNotificationSettings &&
     pathname !== PATH.accountInvitations &&
+    pathname !== PATH.chat &&
     !pathname.startsWith(PATH.onboarding);
 
   const registerHeader = useCallback(() => {
@@ -96,6 +100,8 @@ export const MobileAppShell = ({
     [headerSlot, registerHeader, scrollToTop],
   );
 
+  const showChatFab =
+    showAppControls && chatEnabled && pathname === PATH.account;
   const showBottomDock =
     showAppControls &&
     BOTTOM_NAV_ITEMS.some(
@@ -146,8 +152,11 @@ export const MobileAppShell = ({
               <Box
                 sx={[
                   styles.scrollContent,
+                  pathname === PATH.chat ? styles.chatContent : null,
                   hasHeader ? styles.scrollWithHeader : null,
-                  showBottomDock ? styles.scrollWithDock : styles.scrollNoDock,
+                  showBottomDock || showChatFab
+                    ? styles.scrollWithDock
+                    : styles.scrollNoDock,
                   isPulling ? styles.noPullTransition : styles.pullTransition,
                   pullDistance > 0
                     ? { transform: `translate3d(0, ${pullDistance}px, 0)` }
@@ -163,6 +172,20 @@ export const MobileAppShell = ({
               </Box>
             </Box>
           </Box>
+          {showChatFab && (
+            <Box sx={styles.chatFab}>
+              <Fab
+                variant="extended"
+                color="secondary"
+                component={Link}
+                href={PATH.chat}
+                sx={styles.chatAction}
+              >
+                <Sparkles size={sizeTokens.iconSize} />
+                Tanya AI
+              </Fab>
+            </Box>
+          )}
           {showBottomDock && (
             <Box sx={styles.floatingDock}>
               <BottomNav />
@@ -254,6 +277,7 @@ const styles = generateSxStyle({
     flexDirection: "column",
     px: 4,
   },
+  chatContent: { height: "100%", "& > *": { minHeight: 0 } },
   noPullTransition: {
     transition: "none",
   },
@@ -269,6 +293,13 @@ const styles = generateSxStyle({
   scrollNoDock: {
     pb: "env(safe-area-inset-bottom)",
   },
+  chatFab: {
+    position: "absolute",
+    bottom: (theme) => `max(${theme.spacing(4)}, env(safe-area-inset-bottom))`,
+    right: (theme) => theme.spacing(4),
+    zIndex: 1100,
+  },
+  chatAction: { gap: 2, minHeight: sizeTokens.touchTargetMin },
   floatingDock: {
     position: "absolute",
     bottom: "max(16px, calc(env(safe-area-inset-bottom) - 16px))",

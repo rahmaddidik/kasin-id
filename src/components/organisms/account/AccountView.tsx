@@ -66,7 +66,7 @@ export function AccountView({ memberships = [] }: AccountViewProps) {
 
   return (
     <Box sx={styles.root}>
-      <PageHeader title="Akun & Pengaturan" showBack />
+      <PageHeader title="Akun & Pengaturan" showBack backFallback={PATH.home} />
       <Box sx={styles.profile}>
         <UserAvatar large />
         <Box sx={styles.profileDetails}>

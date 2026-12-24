@@ -266,6 +266,26 @@ switch (command) {
   case "reconcile":
     await reconcile(isRemote ? resolveRemoteDirectUrl() : resolveLocalUrl());
     break;
+  case "expire-chat": {
+    const sql = "SELECT expire_chat_history();";
+    if (!isRemote) {
+      runSql(sql);
+      break;
+    }
+    const client = new Client({
+      connectionString: resolveRemoteDirectUrl().href,
+      connectionTimeoutMillis: 15_000,
+    });
+    await client.connect();
+    try {
+      await client.query(sql);
+    } finally {
+      await client.end();
+    }
+    break;
+  }
   default:
-    throw new Error("Choose migrate, verify, or reconcile command.");
+    throw new Error(
+      "Choose migrate, verify, reconcile, or expire-chat command.",
+    );
 }

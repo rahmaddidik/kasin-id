@@ -29,6 +29,7 @@ export interface FormTextFieldProps<T extends FieldValues> {
   size?: "small" | "medium";
   multiline?: boolean;
   minRows?: number;
+  maxRows?: number;
   prefixText?: string;
   formatCurrency?: boolean;
   nullableCurrency?: boolean;
@@ -51,6 +52,7 @@ export const FormTextField = <T extends FieldValues>({
   size = "medium",
   multiline = false,
   minRows,
+  maxRows,
   prefixText,
   formatCurrency = false,
   nullableCurrency = false,
@@ -146,6 +148,7 @@ export const FormTextField = <T extends FieldValues>({
             size={size}
             multiline={multiline}
             minRows={minRows}
+            maxRows={maxRows}
             disabled={disabled}
             required={staticLabel || hideLabel ? false : required}
             error={Boolean(fieldState.error)}

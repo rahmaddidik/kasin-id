@@ -17,6 +17,11 @@ BEGIN
   ASSERT to_regclass('public.household_onboarding') IS NOT NULL;
   ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0002_period_integrity.sql');
   ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0003_account_badge_color.sql');
+  ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0016_live_chat.sql');
+  ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0017_live_chat_ai.sql');
+  ASSERT to_regclass('public.chat_conversations') IS NOT NULL;
+  ASSERT to_regclass('public.chat_messages') IS NOT NULL;
+  ASSERT to_regclass('public.chat_ai_runs') IS NOT NULL;
 
   INSERT INTO users (id, google_subject, email, fullname)
   VALUES (owner_id, 'fixture-' || owner_id, 'owner@example.test', 'Fixture Owner');
@@ -36,6 +41,21 @@ BEGIN
   VALUES (gen_random_uuid(), home_id, owner_id, 'owner');
 
   UPDATE users SET default_household_id = home_id WHERE id = owner_id;
+
+  INSERT INTO chat_conversations (id, household_id) VALUES (gen_random_uuid(), home_id);
+  BEGIN
+    INSERT INTO chat_conversations (id, household_id) VALUES (gen_random_uuid(), home_id);
+    RAISE EXCEPTION 'Duplicate family room was allowed';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+  BEGIN
+    INSERT INTO chat_conversations (id, household_id, owner_user_id)
+    VALUES (gen_random_uuid(), second_home_id, owner_id);
+    RAISE EXCEPTION 'Private conversation without membership was allowed';
+  EXCEPTION WHEN foreign_key_violation THEN
+    NULL;
+  END;
 
   BEGIN
     UPDATE users SET default_household_id = second_home_id WHERE id = owner_id;
@@ -152,6 +172,29 @@ BEGIN
 
   UPDATE household_invitations SET delivery_status = 'sent', sent_at = now(), next_delivery_at = NULL
   WHERE id = invitation_id;
+
+  BEGIN
+    INSERT INTO chat_messages (conversation_id, id, sequence, sender_role, author_user_id, body)
+    SELECT id, gen_random_uuid(), 1, 'assistant', owner_id, 'Invalid assistant'
+    FROM chat_conversations WHERE household_id = home_id AND owner_user_id IS NULL;
+    RAISE EXCEPTION 'Assistant message with author_user_id was allowed';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  DECLARE
+    fam_conv_id uuid;
+    prompt_id uuid := gen_random_uuid();
+    reply_ai_id uuid := gen_random_uuid();
+  BEGIN
+    SELECT id INTO fam_conv_id FROM chat_conversations WHERE household_id = home_id AND owner_user_id IS NULL;
+    INSERT INTO chat_messages (conversation_id, id, sequence, sender_role, author_user_id, body)
+    VALUES (fam_conv_id, prompt_id, 1, 'user', owner_id, '@AI halo');
+    INSERT INTO chat_messages (conversation_id, id, sequence, sender_role, author_user_id, body, reply_to_id, source_message_id)
+    VALUES (fam_conv_id, reply_ai_id, 2, 'assistant', NULL, 'Halo keluarga', prompt_id, prompt_id);
+    DELETE FROM chat_messages WHERE conversation_id = fam_conv_id AND id = prompt_id;
+    ASSERT NOT EXISTS (SELECT 1 FROM chat_messages WHERE conversation_id = fam_conv_id AND id = reply_ai_id);
+  END;
 END
 $verify$;
 

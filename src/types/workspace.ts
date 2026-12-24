@@ -2,6 +2,7 @@ export type WorkspaceMode = "demo" | "household";
 
 export interface AppWorkspace {
   mode: WorkspaceMode;
+  chatEnabled?: boolean;
   cacheScope: string;
   householdId?: string;
   userId?: string;

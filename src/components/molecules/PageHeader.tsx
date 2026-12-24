@@ -18,6 +18,7 @@ export interface PageHeaderProps {
   title?: string;
   leftSlot?: ReactNode;
   showBack?: boolean;
+  backFallback?: string;
   onBack?: () => void;
   rightSlot?: ReactNode;
 }
@@ -28,6 +29,7 @@ export const PageHeader = ({
   title,
   leftSlot,
   showBack = false,
+  backFallback,
   onBack,
   rightSlot,
 }: PageHeaderProps) => {
@@ -40,6 +42,14 @@ export const PageHeader = ({
   const handleBack = () => {
     if (onBack) {
       onBack();
+      return;
+    }
+    const navigation = (
+      window as Window & { navigation?: { canGoBack: boolean } }
+    ).navigation;
+    const canGoBack = navigation?.canGoBack ?? window.history.length > 1;
+    if (backFallback && !canGoBack) {
+      router.replace(backFallback);
       return;
     }
     router.back();

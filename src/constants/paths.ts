@@ -3,6 +3,7 @@ export const PATH = {
   login: "/login",
   invite: "/invite",
   account: "/account",
+  chat: "/chat",
   accountCategories: "/account/categories",
   accountNotificationSettings: "/account/notifications",
   accountInvitations: "/account/invitations",

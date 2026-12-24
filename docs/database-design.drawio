@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <mxfile host="65bd71144e">
-  <diagram id="erd-page" name="1. ERD &amp; Relasi (17 Tabel)">
+  <diagram id="erd-page" name="1. ERD &amp; Relasi (19 Tabel)">
     <mxGraphModel dx="1126" dy="724" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2100" pageHeight="1880" math="0" shadow="0">
       <root>
         <mxCell id="0" />
@@ -9,7 +9,7 @@
           <mxGeometry x="60" y="60" width="366" height="226" as="geometry" />
         </mxCell>
         <mxCell id="tbl_household_members" value="household_members" style="shape=table;startSize=34;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;rounded=1;arcSize=6;fillColor=#6366F1;fontColor=#FFFFFF;strokeColor=#4338CA;strokeWidth=1.5;fontSize=13;" parent="1" vertex="1">
-          <mxGeometry x="60" y="300" width="366" height="154" as="geometry" />
+          <mxGeometry x="60" y="300" width="366" height="178" as="geometry" />
         </mxCell>
         <mxCell id="tbl_household_members_r0" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_household_members" vertex="1">
           <mxGeometry y="34" width="366" height="24" as="geometry" />
@@ -71,6 +71,22 @@
         <mxCell id="tbl_household_members_r4_t" value="TIMESTAMPTZ NOT NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_household_members_r4" vertex="1">
           <mxGeometry x="216" width="150" height="24" as="geometry" />
         </mxCell>
+        <mxCell id="tbl_household_members_r5" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_household_members" vertex="1">
+          <mxGeometry y="154" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_household_members_r5_k" value="" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_household_members_r5" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_household_members_r5_n" value="chat_visible_after" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_household_members_r5" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_household_members_r5_t" value="BIGINT NOT NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_household_members_r5" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
         <mxCell id="tbl_users" value="users" style="shape=table;startSize=34;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;rounded=1;arcSize=6;fillColor=#6366F1;fontColor=#FFFFFF;strokeColor=#4338CA;strokeWidth=1.5;fontSize=13;" parent="1" vertex="1">
           <mxGeometry x="60" y="550" width="366" height="226" as="geometry" />
         </mxCell>
@@ -2153,6 +2169,291 @@
         <mxCell id="rel_onboarding_included_expense" parent="1" source="tbl_transactions" target="tbl_household_onboarding" value="pengeluaran termasuk saldo awal" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#6366F1;strokeWidth=1.3;dashed=0;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;fontSize=10;fontColor=#334155;labelBackgroundColor=#FFFFFF;" edge="1">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
+        <mxCell id="tbl_chat_conversations" value="chat_conversations" style="shape=table;startSize=34;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;rounded=1;arcSize=6;fillColor=#9333EA;fontColor=#FFFFFF;strokeColor=#7E22CE;strokeWidth=1.5;fontSize=13;" parent="1" vertex="1">
+          <mxGeometry x="560" y="1380" width="366" height="154" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r0" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_conversations" vertex="1">
+          <mxGeometry y="34" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r0_k" value="PK" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_conversations_r0" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r0_n" value="id" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_conversations_r0" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r0_t" value="UUID" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_conversations_r0" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r1" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_conversations" vertex="1">
+          <mxGeometry y="58" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r1_k" value="FK" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_conversations_r1" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r1_n" value="household_id" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_conversations_r1" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r1_t" value="UUID NOT NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_conversations_r1" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r2" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_conversations" vertex="1">
+          <mxGeometry y="82" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r2_k" value="FK" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_conversations_r2" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r2_n" value="owner_user_id" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_conversations_r2" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r2_t" value="UUID NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_conversations_r2" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r3" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_conversations" vertex="1">
+          <mxGeometry y="106" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r3_k" value="" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_conversations_r3" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r3_n" value="revision" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_conversations_r3" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r3_t" value="BIGINT NOT NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_conversations_r3" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r4" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_conversations" vertex="1">
+          <mxGeometry y="130" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r4_k" value="" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_conversations_r4" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r4_n" value="last_activity_at" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_conversations_r4" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_conversations_r4_t" value="TIMESTAMPTZ NOT NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_conversations_r4" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages" value="chat_messages" style="shape=table;startSize=34;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;rounded=1;arcSize=6;fillColor=#9333EA;fontColor=#FFFFFF;strokeColor=#7E22CE;strokeWidth=1.5;fontSize=13;" parent="1" vertex="1">
+          <mxGeometry x="560" y="1620" width="366" height="202" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r0" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_messages" vertex="1">
+          <mxGeometry y="34" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r0_k" value="PK" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_messages_r0" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r0_n" value="conversation_id" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_messages_r0" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r0_t" value="UUID NOT NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_messages_r0" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r1" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_messages" vertex="1">
+          <mxGeometry y="58" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r1_k" value="PK" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_messages_r1" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r1_n" value="id" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_messages_r1" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r1_t" value="UUID NOT NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_messages_r1" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r2" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_messages" vertex="1">
+          <mxGeometry y="82" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r2_k" value="" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_messages_r2" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r2_n" value="sequence" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_messages_r2" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r2_t" value="BIGINT NOT NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_messages_r2" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r3" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_messages" vertex="1">
+          <mxGeometry y="106" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r3_k" value="FK" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_messages_r3" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r3_n" value="author_user_id" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_messages_r3" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r3_t" value="UUID NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_messages_r3" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r4" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_messages" vertex="1">
+          <mxGeometry y="130" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r4_k" value="" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_messages_r4" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r4_n" value="body" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_messages_r4" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r4_t" value="TEXT NOT NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_messages_r4" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r5" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_messages" vertex="1">
+          <mxGeometry y="154" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r5_k" value="FK" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_messages_r5" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r5_n" value="reply_to_id" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_messages_r5" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r5_t" value="UUID NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_messages_r5" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r6" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_messages" vertex="1">
+          <mxGeometry y="178" width="366" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r6_k" value="" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_messages_r6" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r6_n" value="created_at" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_messages_r6" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r6_t" value="TIMESTAMPTZ NOT NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_messages_r6" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_messages_r7" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_messages" vertex="1">
+          <mxGeometry y="202" width="366" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_messages_r7_k" value="" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_messages_r7" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_messages_r7_n" value="sender_role / metadata" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_messages_r7" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_messages_r7_t" value="TEXT + JSONB" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_messages_r7" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_chat_ai_runs" value="chat_ai_runs" style="shape=table;startSize=34;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;rounded=1;arcSize=6;fillColor=#9333EA;fontColor=#FFFFFF;strokeColor=#7E22CE;strokeWidth=1.5;fontSize=13;" parent="1" vertex="1">
+          <mxGeometry x="1320" y="1380" width="366" height="154" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r0" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_ai_runs" vertex="1">
+          <mxGeometry y="34" width="366" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r0_k" value="PK" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_ai_runs_r0" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r0_n" value="id" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_ai_runs_r0" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r0_t" value="UUID" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_ai_runs_r0" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r1" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_ai_runs" vertex="1">
+          <mxGeometry y="58" width="366" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r1_k" value="FK" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_ai_runs_r1" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r1_n" value="household_id / user_id" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_ai_runs_r1" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r1_t" value="UUID NOT NULL" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_ai_runs_r1" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r2" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_ai_runs" vertex="1">
+          <mxGeometry y="82" width="366" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r2_k" value="UQ" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_ai_runs_r2" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r2_n" value="quota_date / status" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_ai_runs_r2" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r2_t" value="DATE + TEXT" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_ai_runs_r2" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r3" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;" parent="tbl_chat_ai_runs" vertex="1">
+          <mxGeometry y="106" width="366" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r3_k" value="" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontStyle=1;fontSize=10;fontColor=#B45309;align=center;" parent="tbl_chat_ai_runs_r3" vertex="1">
+          <mxGeometry width="46" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r3_n" value="tokens / cost / latency" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontStyle=1;fontSize=11;fontColor=#0F172A;" parent="tbl_chat_ai_runs_r3" vertex="1">
+          <mxGeometry x="46" width="170" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_chat_ai_runs_r3_t" value="INT + NUMERIC" style="shape=partialRectangle;overflow=hidden;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;align=left;spacingLeft=6;fontSize=10;fontColor=#475569;" parent="tbl_chat_ai_runs_r3" vertex="1">
+          <mxGeometry x="216" width="150" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_hh_chat" value="1:N · satu room keluarga" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#9333EA;strokeWidth=1.3;dashed=0;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;fontSize=10;fontColor=#334155;labelBackgroundColor=#FFFFFF;" parent="1" source="tbl_households" target="tbl_chat_conversations" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_chat_owner" value="chat pribadi" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#9333EA;strokeWidth=1.3;dashed=0;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;fontSize=10;fontColor=#334155;labelBackgroundColor=#FFFFFF;" parent="1" source="tbl_household_members" target="tbl_chat_conversations" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_chat_messages" value="1:N pesan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#9333EA;strokeWidth=1.3;dashed=0;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;fontSize=10;fontColor=#334155;labelBackgroundColor=#FFFFFF;" parent="1" source="tbl_chat_conversations" target="tbl_chat_messages" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_chat_sender" value="pengirim" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#9333EA;strokeWidth=1.3;dashed=0;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;fontSize=10;fontColor=#334155;labelBackgroundColor=#FFFFFF;" parent="1" source="tbl_users" target="tbl_chat_messages" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_chat_reply" value="balasan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#9333EA;strokeWidth=1.3;dashed=0;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;fontSize=10;fontColor=#334155;labelBackgroundColor=#FFFFFF;" parent="1" source="tbl_chat_messages" target="tbl_chat_messages" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
       </root>
     </mxGraphModel>
   </diagram>

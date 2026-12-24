@@ -23,6 +23,8 @@ export const MODAL_NAME = {
   filter: "filter",
   editTransaction: "edit",
   confirmDelete: "confirm-delete",
+  deleteChat: "delete-chat",
+  deleteChatMessage: "delete-chat-message",
   exportReport: "export",
   configureBudget: "configure",
   plannerForm: "planner-form",

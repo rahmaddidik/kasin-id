@@ -135,6 +135,7 @@ Table household_members {
   user_id uuid [not null, ref: > users.id]
   role household_role [not null, default: 'member']
   joined_at timestamptz [not null, default: `now()`]
+  chat_visible_after bigint [not null, default: 0, note: 'Urutan terakhir Room Keluarga ketika keanggotaan dimulai']
 
   indexes {
     (household_id, user_id) [unique]
@@ -405,7 +406,7 @@ Table planners {
 }
 
 // ==========================================
-// 6. Notifikasi & AI Insights Cache (2 Tables)
+// 6. Notifikasi & AI Insights Cache (3 Tables)
 // ==========================================
 
 Table notifications {
@@ -460,10 +461,83 @@ Table dashboard_insight_attempts {
 }
 
 // ==========================================
-// 7. Composite references and table groups
+// 7. Live Chat (2 Tables)
+// ==========================================
+
+Table chat_conversations {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  owner_user_id uuid [note: 'NULL untuk satu Room Keluarga per household. Chat pribadi dihapus saat keanggotaan berakhir.']
+  revision bigint [not null, default: 0]
+  last_activity_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    household_id [name: 'chat_one_family_room', unique, note: 'Partial index WHERE owner_user_id IS NULL']
+    (household_id, owner_user_id, last_activity_at) [name: 'chat_private_history']
+    last_activity_at [name: 'chat_expiration']
+  }
+}
+
+Table chat_messages {
+  conversation_id uuid [not null, ref: > chat_conversations.id]
+  id uuid [not null]
+  sequence bigint [not null]
+  sender_role text [not null, default: 'user', note: 'user | assistant']
+  author_user_id uuid [ref: > users.id, note: 'Wajib untuk user, NULL untuk assistant']
+  body text [not null, note: '1–2000 karakter untuk user, 1–12000 untuk assistant']
+  reply_to_id uuid [note: 'Dikosongkan saat pesan induk dihapus']
+  source_message_id uuid [note: 'Pesan pengguna pemicu jawaban AI, cascade saat dihapus']
+  context_min_sequence bigint [not null, default: 0, note: 'Batas urutan konteks terendah yang dipakai AI']
+  metadata jsonb
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (conversation_id, id) [pk]
+    (conversation_id, sequence) [unique]
+    (conversation_id, reply_to_id) [name: 'chat_message_replies', note: 'Partial index WHERE reply_to_id IS NOT NULL']
+    (conversation_id, source_message_id) [name: 'chat_one_assistant_per_source', unique, note: 'Partial index WHERE sender_role = assistant AND source_message_id IS NOT NULL']
+  }
+}
+
+Table chat_ai_runs {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  conversation_id uuid [ref: > chat_conversations.id]
+  conversation_key uuid [not null]
+  user_id uuid [not null, ref: > users.id]
+  prompt_message_id uuid [not null]
+  assistant_message_id uuid
+  quota_date date [not null]
+  status text [not null, default: 'running', note: 'running | completed | stopped | failed']
+  model text
+  primary_expertise text
+  tool_calls_count int [not null, default: 0]
+  model_calls_count int [not null, default: 0]
+  input_tokens int [not null, default: 0]
+  output_tokens int [not null, default: 0]
+  estimated_cost_usd numeric(12,6) [not null, default: 0]
+  latency_ms int
+  clarification_requested boolean [not null, default: false]
+  error_code text
+  created_at timestamptz [not null, default: `now()`]
+  finished_at timestamptz
+
+  indexes {
+    (conversation_key, prompt_message_id) [unique]
+    (household_id, quota_date) [name: 'chat_ai_runs_household_quota']
+    (household_id, user_id, quota_date) [name: 'chat_ai_runs_user_quota']
+    (user_id, created_at) [name: 'chat_ai_runs_user_rate']
+    (household_id, user_id, created_at) [name: 'chat_ai_runs_user_active']
+  }
+}
+
+// ==========================================
+// 8. Composite references and table groups
 // ==========================================
 
 Ref user_default_membership: users.(default_household_id, id) > household_members.(household_id, user_id)
+Ref chat_private_membership: chat_conversations.(household_id, owner_user_id) > household_members.(household_id, user_id) [delete: cascade]
+Ref chat_reply: chat_messages.(conversation_id, reply_to_id) > chat_messages.(conversation_id, id)
 Ref onboarding_primary_account: household_onboarding.(household_id, primary_account_id) > accounts.(household_id, id)
 Ref onboarding_included_expense: household_onboarding.(household_id, primary_account_id, included_opening_expense_id) > transactions.(household_id, account_id, id)
 Ref invitation_sender_membership: household_invitations.(household_id, invited_by_user_id) > household_members.(household_id, user_id)
@@ -507,4 +581,10 @@ TableGroup notifications_ai [color: #F59E0B] {
   notifications
   ai_insights
   dashboard_insight_attempts
+}
+
+TableGroup live_chat [color: #9333EA] {
+  chat_conversations
+  chat_messages
+  chat_ai_runs
 }

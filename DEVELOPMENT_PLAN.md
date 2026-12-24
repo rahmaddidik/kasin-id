@@ -1,7 +1,7 @@
 # Kasin.ID — Development Plan & Progress Tracker
 
 > **App:** Kasin.ID — Rumah Tangga · Cashflow & AI Hub (Mobile-First PWA)
-> **Design Reference:** [docs/kasin-id.figcraft](docs/kasin-id.figcraft) (29 Screens · 5 User Flows · Design System)
+> **Design Reference:** [docs/kasin-id.figcraft](docs/kasin-id.figcraft) (Design System · Mobile PWA Screens · Onboarding MVP)
 > **Engineering Standard:** `ddc-frontend-standard` (see `AGENTS.md` and `.agents/skills/`)
 
 ---
@@ -31,6 +31,98 @@
 | **Tahap 6 Integrasi Backend** | Final QA & Deployment MVP ([rencana deployment produksi](docs/production-deployment.md)) | `[x]` Selesai | 10 uji domain PostgreSQL, build, browser owner/member, dan Gemini nyata lulus. Penyelesaian deployment produksi dikonfirmasi pengguna |
 
 ---
+
+### Post-MVP — Live Chat AI
+
+**Status 24 Desember 2026** · **2/7 tahap implementasi selesai secara lokal.** Tahap 1 dan Tahap 2 tersedia untuk uji internal. Berikutnya Tahap 3, transaksi lewat chat. Produksi tetap memerlukan aktivasi setelah verifikasi rilis.
+
+- [x] Rancangan produk dan batas AI di [livechat.md](livechat.md).
+- [x] Prototipe [FigCraft](docs/kasin-id.figcraft) pada halaman **02. Mobile PWA Screens**, frame 30–31 untuk akses dari Akun dan 40–61 untuk chat. Render 24 frame dan pemeriksaan tujuan tautan selesai.
+
+**Urutan pengerjaan.** Implementasikan per alur. Satu komponen percakapan menangani beberapa kondisi seperti mencari sumber, menampilkan hasil, dan gagal. Tahap 1–2 menghasilkan chat yang bisa dipakai keluarga untuk berdiskusi. Tahap 3 menambahkan pencatatan pertama. Tahap 4 dan 5 bisa berjalan paralel setelah kontrak fungsi baca dan tindakan stabil. Tahap 6 memakai mekanisme konfirmasi yang sudah diuji di Tahap 3.
+
+| Tahap | Hasil yang bisa diuji | Frame FigCraft | Status |
+| --- | --- | --- | --- |
+| 1 | Akses dari Akun, pilihan ruang, obrolan antaranggota, riwayat pribadi, privasi | 30–31, 40–43, 52, 54–56 | [x] Selesai lokal |
+| 2 | Tanya jawab AI, analisis buku kas, simulasi, dan kuota | 41–42, 51, 56–57 | [x] Selesai lokal |
+| 3 | Draf dan konfirmasi transaksi dari kedua ruang | 44–47, 58–61 | [ ] Belum mulai |
+| 4 | Data eksternal, pencarian web, sumber, dan tren | 48–50, 53 | [ ] Belum mulai |
+| 5 | Tindakan budget bulanan dan planner | Pola kartu 45–46, 58–59 | [ ] Belum mulai |
+| 6 | Tindakan cicilan, rekening, dan transfer | Pola kartu 45–46, 58–59 | [ ] Belum mulai |
+| 7 | Uji lintas fitur, aktivasi bertahap, dan evaluasi penggunaan | Semua frame | [ ] Belum mulai |
+
+#### Acuan UI untuk semua tahap
+
+Gunakan FigCraft untuk alur, isi, dan hierarki informasi. Jika gaya berbeda, ikuti komponen yang sudah dipakai aplikasi dan token `src/theme/`. Terapkan skill `component-builder`, `theme-styling`, `project-structure`, `data-fetching`, dan `overlay-routing` sesuai pekerjaan.
+
+| Bagian | Acuan implementasi dan keputusan |
+| --- | --- |
+| Tombol Tanya AI | Gunakan FAB MUI extended dengan ikon Lucide `Sparkles` di kanan bawah halaman Akun. `MobileAppShell` menyediakan ruang gulir agar tombol keluar tetap bisa dijangkau. |
+| Header dan navigasi | Gunakan `PageHeader`, `SkeletonPageHeader`, `PATH`, dan `MobileAppShell`. Ikuti tinggi header 60 dan target sentuh minimal 44 dari `sizeTokens`. Sembunyikan BottomNav dan FAB pada rute chat. |
+| Tipografi dan bentuk | Gunakan Plus Jakarta Sans dan varian MUI dari tema aplikasi. FigCraft memakai Onest dan header 56. Ikuti radius `Card`, `Button`, `Chip`, dan `Paper` yang sudah tersedia. Gunakan `generateSxStyle` untuk tata letak khusus seperti posisi balon pesan. |
+| Ruang, riwayat, dan status | Gunakan `Card`, `ListItemButton`, `PreferenceIcon`, `UserAvatar`, `StatusPill`, `EmptyState`, `LoadingContentGate` dan `Snackbar` sesuai fungsi. Bedakan ruang dengan teks dan ikon. Tampilkan siapa yang bisa membaca di dekat kolom pesan. |
+| Draf dan nominal | Gunakan `AmountDisplay`, `CurrencyInputCard`, `AccountChipGrid` dan field formulir yang sesuai. Ambil pola dari `AiDraftEditorCard`, `QuickInputManualTab` dan `EditTransactionSheet`. Gunakan `DialogConfirm` untuk tindakan destruktif. |
+| Grafik dan sumber | Ikuti `AnalyticsChartCard`, `CashflowTrendChart` dan `ChartAxisTicks` untuk tata letak dan label. Gunakan format rupiah serta tanggal yang sama dengan halaman asal. |
+
+**Pemeriksaan visual tiap tahap.** Bandingkan layar baru dengan Akun, Quick Input, Budget, dan Analytics sesuai konteks. Uji lebar 320, 360, 390, 430, dan 1280 px, nama buku kas panjang, nominal besar, keyboard terbuka, area aman PWA, navigasi keyboard, dan pembaca layar. Pastikan pesan terakhir dan tombol konfirmasi tetap terlihat, tanpa overflow horizontal. Catat perbedaan yang perlu ditinjau sebelum menandai tahap selesai.
+
+#### Tahap 1 — Akses, ruang, dan riwayat
+
+- [x] Tambahkan akses **Tanya AI** di Akun & Pengaturan dan rute penuh `/chat`. Kelola pilihan ruang, riwayat, dan percakapan lewat navigasi halaman. Gunakan `useOverlayRoute()` untuk konfirmasi penghapusan. Uji tombol kembali, refresh, dan akses langsung.
+- [x] Terapkan migrasi aditif `0016_live_chat.sql` untuk percakapan, pesan, urutan, hubungan balasan, dan batas baca anggota. Satu Room Keluarga per buku kas, beberapa chat pribadi per pengguna. Sinkronkan DBML dan ERD. Uji pembuatan room bersamaan serta anggota yang keluar dan bergabung kembali.
+- [x] Bangun API riwayat dan pesan dengan `resolveHomeApiEntry`, Zod, `apiClient`, dan TanStack Query. Gunakan SSE untuk pemberitahuan perubahan, lalu ambil pesan yang diizinkan. Uji sinkronisasi setelah refresh, deduplikasi ID pesan, dan urutan.
+- [x] Batasi cache chat pada memori dan identitas workspace. Keluarkan isi chat dari persistensi IndexedDB. Batalkan request dan bersihkan tampilan saat ganti buku kas, keluar, atau kehilangan akses. Terapkan masa simpan dan penghapusan riwayat.
+- [x] Uji owner dan member pada dua sesi. Pastikan chat pribadi, pesan sebelum bergabung, kutipan, dan nominal tersamarkan terlindungi. Pertahankan akses terbatas selama uji internal sampai Tahap 2 lulus.
+
+**Hasil lokal 24 Desember 2026.** `npm run db:migrate`, `npm run db:verify`, `npm run db:verify:chat`, `npm run db:verify:invitations`, `npm run lint:fix`, `npm run verify`, dan `npm run build` lulus. Chromium dengan dua sesi Google sintetis menguji kirim, balas, hapus, refresh, riwayat, privasi, akses anonim, pergantian buku kas, pencabutan keanggotaan, dan sign out. Snapshot IndexedDB tidak memuat isi chat. Uji 55 pesan panjang, paginasi, navigasi Tab, lebar 320–1280 px, dan tinggi viewport 410 px lulus setelah perbaikan tinggi area chat. Uji pembaca layar dan keyboard perangkat fisik masih terbuka.
+
+**Revisi UI Tahap 1.** Tombol Tanya AI dipindahkan ke FAB pada halaman Akun. Frame 40 dan 41 menjadi acuan pilihan ruang dan Room Keluarga. Nama buku kas dan jumlah anggota memakai data aktual. Chat Pribadi dibuka sebagai percakapan baru. Server menyimpan percakapan dan pesan pertama dalam satu transaksi. Riwayat hanya memuat percakapan berisi pesan.
+
+**Keputusan Tahap 1.** Pilihan ruang tampil setiap kali masuk melalui Akun. Chat Pribadi berfungsi sebagai catatan pribadi. Mode privasi menyembunyikan seluruh teks bebas dan menonaktifkan pengiriman karena nominal bisa ditulis dengan kata-kata. AI dan kuota masuk Tahap 2. Riwayat kedaluwarsa setelah 30 hari tanpa aktivitas. Fungsi pembersihan fisik lulus uji pada skema sementara. Penjadwalan produksi masih diperlukan.
+
+#### Tahap 2 — AI baca dan diskusi
+
+- [x] Gunakan Gemini di server untuk panduan aplikasi, pertanyaan buku kas, simulasi, dan diskusi. Terapkan batas topik dan keahlian di [rancangan Live Chat](livechat.md). Di Room Keluarga, hanya panggilan eksplisit (`@AI`, tombol **Tanya AI**, atau balasan ke Kasin AI) yang memicu model.
+- [x] Gunakan fungsi baca ledger dan perhitungan server (`chatTools.ts`). Uji jawaban terhadap Home, Analytics, Budget, Planner, Cicilan dan Aset, termasuk cut-off, data kosong, transfer internal, dan periode yang berbeda.
+- [x] Tambahkan kuota atomik per pengguna dan buku kas (`0017_live_chat_ai.sql`, `chatQuota.ts`), batas token, status sisa kuota, streaming SSE, tombol hentikan, dan retry. Gunakan angka uji coba di `livechat.md` sebagai konfigurasi awal. Uji klik ganda, dua anggota bersamaan, reset harian, dan kegagalan Gemini.
+- [x] Pastikan pesan antaranggota tetap berjalan ketika kuota habis. Uji bahwa simulasi, jawaban AI, dan pesan “ya” tidak mengubah ledger.
+
+**Hasil lokal 24 Desember 2026.** Migrasi `0017_live_chat_ai.sql`, `npm run db:verify`, `npm run db:verify:chat` (mencakup `chat.test.mjs` dan `chat-ai.test.mjs` dengan Gemini stream tiruan), `npm run db:verify:ledger`, `npm run db:verify:budget-analytics`, `npm run db:verify:debts`, `npm run db:verify:ai`, `npm run lint:fix`, `npm run verify`, dan `npm run build` lulus. Pengujian browser dengan sesi Google nyata / Gemini nyata untuk percakapan interaktif masih terbuka sebelum aktivasi `KASIN_CHAT_ENABLED=true`.
+
+#### Tahap 3 — Transaksi lewat chat
+
+- [ ] Tambahkan penyimpanan draf berversi, audit, dan idempotensi. Hanya peminta dapat melihat dan mengonfirmasi draf. Uji draf kedaluwarsa, pembatalan, dan perubahan data oleh anggota lain.
+- [ ] Implementasikan tambah, cari, ubah, dan hapus transaksi dengan skema dan fungsi ledger yang sudah ada. Gunakan satu transaksi PostgreSQL untuk perubahan ledger dan status tindakan. Tampilkan pratinjau baru jika dampak berubah.
+- [ ] Uji pemilihan BCA dan Tunai, koreksi nominal, transaksi terkait, saldo awal, konfirmasi ganda, dan koneksi putus setelah commit. Verifikasi saldo, riwayat, dan sinkronisasi dua sesi dengan `npm run db:verify:ledger` dan `npm run db:verify:ai`.
+
+#### Tahap 4 — Data terbaru dan pencarian web
+
+- [ ] Verifikasi akses, cakupan, dan waktu pembaruan BI, BPS, JDIH/DJP, harga emas, dan data pasar. Aktifkan sumber per kebutuhan setelah uji data. Evaluasi MCP pasar dan dukungan Google Search pada model yang digunakan.
+- [ ] Tambahkan fallback web untuk data yang kurang atau kedaluwarsa. Batasi kueri pada parameter publik. Tampilkan waktu data, tautan sumber, dan status verifikasi. Aktifkan keahlian pajak setelah uji masa berlaku aturan.
+- [ ] Uji sisi beli/jual kurs, pecahan emas, buyback, tren, sumber bertentangan, data kosong, dan kegagalan pencarian. Periksa payload agar tidak membawa percakapan atau catatan keluarga.
+
+#### Tahap 5 — Budget dan planner
+
+- [ ] Terapkan konfigurasi budget periode aktif dengan pratinjau sebelum dan sesudah. Pertahankan kategori lain dan validasi minimum cicilan otomatis.
+- [ ] Tambahkan buat, ubah, arsipkan, dan setor planner. Uji rekening tujuan saving, saldo, progres, dan transaksi terkait. Jalankan `npm run db:verify:budget-analytics` dan `npm run db:verify:ledger`.
+
+#### Tahap 6 — Cicilan dan aset
+
+- [ ] Tambahkan pengelolaan cicilan, pencatatan pembayaran, rekening, dan transfer internal. Tampilkan siklus, rekening, nominal aktual, dan dampak saldo. Gunakan label **Catat pembayaran** dan **Catat transfer**.
+- [ ] Uji pembayaran ganda, saldo tidak cukup, arsip rekening terakhir, perubahan saldo awal, serta rollback. Jalankan `npm run db:verify:debts` dan `npm run db:verify:ledger`.
+
+#### Tahap 7 — Rilis dan evaluasi
+
+- [ ] Jalankan seluruh kriteria penerimaan di [livechat.md](livechat.md), pengujian lintas tab, pergantian buku kas, privasi, dan regresi fitur AI yang sudah ada. Periksa biaya, waktu respons, dan tingkat koreksi draf.
+- [ ] Verifikasi migrasi dan deployment produksi sesuai alur CI/CD. Aktifkan kemampuan yang sudah lulus uji secara bertahap. Catat versi rilis, hasil verifikasi, dan masalah terbuka.
+- [ ] Jadwalkan `npm run db:chat:expire -- --remote` setiap hari dan verifikasi pembersihan riwayat. Aktifkan `KASIN_CHAT_ENABLED=true` setelah migrasi dan pemeriksaan akses. Uji pembaca layar, keyboard perangkat fisik, dan pemulihan SSE setelah koneksi terputus.
+- [ ] Evaluasi kuota dan kebutuhan keluarga berdasarkan penggunaan aktual sebelum memperluas sumber data atau kanal.
+
+#### Cara memperbarui progres
+
+Pada setiap tahap, ubah status tabel menjadi **Berjalan**, **Terblokir**, atau **Selesai**. Tandai checklist setelah pemeriksaan berhasil. Catat tanggal, hasil uji, perbedaan UI, dan pekerjaan tersisa di bawah tahap terkait. Perbarui jumlah tahap selesai di ringkasan. Pisahkan hasil lokal dari status rilis produksi.
+
+Untuk perubahan kode jalankan `npm run verify` dan `npm run build` untuk routing/RSC. Untuk migrasi jalankan `npm run db:migrate`, `npm run db:verify`, dan uji domain yang terdampak. Pastikan migrasi aditif dan kompatibel dengan versi aplikasi sebelumnya karena deploy dan migrasi dapat berjalan paralel.
 
 ### Post-MVP — Maintenance & Optimization
 

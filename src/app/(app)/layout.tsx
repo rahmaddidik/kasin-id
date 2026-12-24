@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { MobileAppShell } from "@/components/templates/MobileAppShell";
 import { getAppEntry } from "@/lib/appEntry";
+import { chatEnabled } from "@/lib/chatAccess";
 import { getDatabase } from "@/lib/db";
 import { AppWorkspaceProvider } from "@/providers/AppWorkspaceContext";
 import { WorkspaceQueryProvider } from "@/providers/WorkspaceQueryProvider";
@@ -37,6 +38,7 @@ const AppLayout = async ({ children }: AppLayoutProps) => {
     entry.kind === "home"
       ? {
           mode: "household",
+          chatEnabled,
           cacheScope: entry.householdId,
           householdId: entry.householdId,
           userId: entry.userId,

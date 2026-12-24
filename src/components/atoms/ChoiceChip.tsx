@@ -16,6 +16,7 @@ interface ChoiceChipProps
   tone?:
     | "primary"
     | "pink"
+    | "ai"
     | "success"
     | "warning"
     | "error"
@@ -76,6 +77,11 @@ const StyledChip = styled(Chip, {
       backgroundColor: theme.palette.brand.pinkWash,
       color: theme.palette.primary.dark,
       borderColor: theme.palette.brand.pink,
+    },
+    ai: {
+      backgroundColor: theme.palette.brand.aiBg,
+      color: theme.palette.brand.aiText,
+      borderColor: theme.palette.brand.aiBorder,
     },
     success: {
       backgroundColor: theme.palette.success.light,

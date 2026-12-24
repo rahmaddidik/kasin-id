@@ -69,6 +69,12 @@ Uji undangan menggunakan provider tiruan dan skema PostgreSQL sementara. Retry h
 
 Migrasi 0011 memperbarui default household untuk pengguna yang telah menerima undangan. Login biasa membuka household anggota. Akun & Pengaturan → Ganti buku kas memungkinkan pengguna mengakses household owner yang sudah dimiliki atau membuat buku kas pribadi. Pilihan aktif tersimpan di sesi, sedangkan login baru kembali ke default anggota.
 
+## Live Chat
+
+Migrasi `0016_live_chat.sql` menambahkan room, pesan, dan batas baca keanggotaan. Jalankan `npm run db:verify:chat` untuk uji isolasi pada skema sementara di PostgreSQL lokal. Chat tersedia untuk buku kas Google di development kecuali `KASIN_CHAT_ENABLED=false`. Produksi memerlukan `KASIN_CHAT_ENABLED=true` setelah migrasi.
+
+Bacaan chat otomatis mengecualikan riwayat yang melewati 30 hari tanpa aktivitas. Jadwalkan `npm run db:chat:expire` setiap hari untuk menghapus data kedaluwarsa secara fisik. Pada lingkungan remote gunakan `npm run db:chat:expire -- --remote` dengan koneksi direct sesuai aturan di bawah. Pembersihan mempertahankan identitas Room Keluarga dan urutan pesan agar batas baca anggota tetap berlaku.
+
 ## Migrasi Remote & Transfer Data ke Neon
 
 Untuk staging dan production (Neon PostgreSQL 17), gunakan `DATABASE_DIRECT_URL` atau `DATABASE_URL_UNPOOLED` (default integrasi Neon di Vercel) untuk koneksi direct non-pooler dengan TLS. Tooling menolak target `localhost` / `127.0.0.1` saat memakai flag `--remote`.

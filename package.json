@@ -28,6 +28,8 @@
     "db:verify:debts": "node --env-file-if-exists=.env.local --test database/debts.test.mjs",
     "db:verify:notifications": "node --env-file-if-exists=.env.local --test database/notifications.test.mjs",
     "db:verify:invitations": "node --env-file-if-exists=.env.local --test database/invitations.test.mjs",
+    "db:verify:chat": "node --env-file-if-exists=.env.local --test database/chat.test.mjs database/chat-ai.test.mjs",
+    "db:chat:expire": "node --env-file-if-exists=.env.local database/manage.mjs expire-chat",
     "invitations:deliver": "node --env-file-if-exists=.env.local database/deliver-invitations.mjs",
     "db:verify:ai": "node --env-file-if-exists=.env.local --test database/ai.test.mjs"
   },
@@ -63,5 +65,8 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "typescript": "^5"
+  },
+  "allowScripts": {
+    "protobufjs": false
   }
 }

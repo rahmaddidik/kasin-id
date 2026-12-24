@@ -102,6 +102,8 @@ export const radiusTokens = {
   md: 12,
   lg: 16,
   xl: 24,
+  chatBubble: 18,
+  chatComposer: 27,
   device: 32,
   full: 48,
   pill: 999,
@@ -122,8 +124,10 @@ export const sizeTokens = {
   controlHeight: 44,
   controlHeightMedium: 40,
   controlHeightSmall: 36,
+  chatComposerHeight: 54,
   touchTargetMin: 44,
   iconSize: 20,
+  sendIconSize: 22,
   iconSizeSmall: 16,
   bottomNavHeight: 60,
   fabSize: 60,
@@ -134,6 +138,7 @@ export const sizeTokens = {
   mobileMaxWidth: 430,
   headerHeight: 60,
   avatarSize: 36,
+  chatAvatarSize: 28,
   accountBadgeHeight: 32,
 } as const;
 
