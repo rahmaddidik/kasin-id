@@ -43,10 +43,10 @@ Lint dan TypeScript lulus pada pemeriksaan working tree 22 Desember 2026. Peruba
 
 ### Post-MVP — CI/CD Migrasi Database (24 Desember 2026)
 
-- [x] Tambahkan GitHub Actions `.github/workflows/release.yml` yang berjalan otomatis pada setiap push ke `main`: `database/manage.mjs migrate --remote` (idempotent) → `verify --remote` → `reconcile --remote` → trigger Vercel Deploy Hook. Deploy hanya terpicu jika migrasi dan verifikasi lulus, sehingga tidak ada lagi migrasi manual sebelum deploy dan tidak ada skenario kode baru live di atas skema gagal migrasi.
-- [x] `workflow_dispatch` tersedia untuk menjalankan ulang migrasi/verifikasi secara manual, termasuk mode verify-only tanpa memicu deploy.
-- [ ] Setup satu kali di luar repo: matikan auto-deploy Git bawaan Vercel untuk `main`, buat Deploy Hook, dan daftarkan secret `DATABASE_DIRECT_URL` serta `VERCEL_DEPLOY_HOOK_URL` pada GitHub Environment `production`.
-- [ ] Uji end-to-end: push dengan migrasi baru ke `main`, pastikan urutan migrate → verify → deploy berjalan benar dan deploy tidak terpicu ketika migrasi sengaja digagalkan.
+- [x] Tambahkan GitHub Actions `.github/workflows/db-migrate.yml` yang berjalan otomatis pada setiap push ke `main` yang mengubah `database/migrations/**`: `database/manage.mjs migrate --remote` (idempotent) → `verify --remote` → `reconcile --remote`. Tidak ada lagi migrasi manual saat merilis skema baru.
+- [x] `workflow_dispatch` tersedia untuk menjalankan ulang migrasi/verifikasi secara manual, termasuk mode verify-only.
+- [x] Setup sekali di luar repo selesai: secret `DATABASE_DIRECT_URL` pada GitHub Environment `production` dan run pertama lulus (semua migrasi sudah ter-applied, verify dan reconcile sukses).
+- [x] Evaluasi gating deploy: sempat mencoba memicu Vercel Deploy Hook dari workflow setelah migrasi, tetapi Ignored Build Step Vercel turut me-skip build dari hook dan jalur `vercel deploy --prebuilt` menambah ±2–3 menit. Diputuskan mempertahankan auto-deploy Git bawaan; migrasi dan deploy berjalan paralel, sehingga migrasi wajib backward-compatible (additive).
 
 ### Post-MVP — AI Saran Dashboard (implementasi lokal selesai, 23 Desember 2026)
 

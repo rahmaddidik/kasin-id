@@ -1,23 +1,27 @@
-name: Release Production
+name: Database Migrate
 
 on:
   push:
     branches: [main]
+    paths:
+      - "database/migrations/**"
+      - "database/manage.mjs"
+      - ".github/workflows/db-migrate.yml"
   workflow_dispatch:
     inputs:
       verify_only:
-        description: "Hanya migrate + verify, tanpa trigger deploy"
+        description: "Hanya jalankan schema verification, tanpa migrasi"
         required: false
         type: boolean
         default: false
 
 concurrency:
-  group: release-production
+  group: db-migrate-production
   cancel-in-progress: false
 
 jobs:
-  migrate-and-deploy:
-    name: Migrate, verify & deploy
+  migrate:
+    name: Migrate & verify production
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -31,6 +35,7 @@ jobs:
       - run: npm ci
 
       - name: Apply pending migrations
+        if: ${{ !inputs.verify_only }}
         env:
           DATABASE_DIRECT_URL: ${{ secrets.DATABASE_DIRECT_URL }}
         run: node database/manage.mjs migrate --remote
@@ -44,19 +49,3 @@ jobs:
         env:
           DATABASE_DIRECT_URL: ${{ secrets.DATABASE_DIRECT_URL }}
         run: node database/manage.mjs reconcile --remote
-
-      - name: Trigger Vercel deploy
-        if: ${{ !inputs.verify_only }}
-        env:
-          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
-        run: |
-          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
-            echo "VERCEL_DEPLOY_HOOK_URL is not set." >&2
-            exit 1
-          fi
-          status=$(curl -sS -o /tmp/deploy_hook_response.json -w "%{http_code}" -X POST "$VERCEL_DEPLOY_HOOK_URL")
-          cat /tmp/deploy_hook_response.json
-          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
-            echo "Deploy hook returned HTTP $status" >&2
-            exit 1
-          fi
