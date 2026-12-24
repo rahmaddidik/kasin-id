@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Pool } from "pg";
 import { readHouseholdMonthlyBudget } from "@/lib/budgetsLedger";
-import { resolveHouseholdPeriod } from "@/lib/householdPeriods";
+import { resolvePaydayPeriod } from "@/lib/householdPeriods";
 import type { NotificationBudgetAlert } from "@/types/domain";
 import { budgetNotificationContent } from "@/utils/notificationFilters";
 
@@ -55,7 +55,7 @@ export async function refreshBudgetAlerts(
   now: Date,
 ): Promise<NotificationBudgetAlert[]> {
   const budget = await readHouseholdMonthlyBudget(pool, householdId, now);
-  const period = await resolveHouseholdPeriod(pool, householdId, now);
+  const period = await resolvePaydayPeriod(pool, householdId, now);
   const active: NotificationBudgetAlert[] = [];
   for (const category of budget.categories) {
     const content = budgetNotificationContent(category);

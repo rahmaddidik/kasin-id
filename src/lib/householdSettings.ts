@@ -1,5 +1,8 @@
 import type { Pool } from "pg";
-import { ensureHouseholdPeriod } from "@/lib/householdPeriods";
+import {
+  ensurePaydayPeriod,
+  resolvePaydayPeriod,
+} from "@/lib/householdPeriods";
 import { LedgerError } from "@/lib/ledgerErrors";
 import type { HouseholdSettings } from "@/types/domain";
 
@@ -66,31 +69,23 @@ export async function updateHouseholdDetails(
     } = await client.query<{
       cutoff_day: number;
       role: string;
-      earliest: Date;
     }>(
-      `SELECT h.cutoff_day,m.role,LEAST(h.created_at,$3::timestamptz,
-        (SELECT min(occurred_at) FROM transactions WHERE household_id=h.id),
-        (SELECT min(starts_at) FROM household_periods WHERE household_id=h.id)) AS earliest
+      `SELECT h.cutoff_day,m.role
        FROM households h JOIN household_members m ON m.household_id=h.id
        WHERE h.id=$1 AND m.user_id=$2 FOR UPDATE OF h,m`,
-      [householdId, userId, now],
+      [householdId, userId],
     );
     if (!household || household.role !== "owner")
       throw new LedgerError(
         403,
         "Hanya pemilik buku kas yang dapat mengubah pengaturan.",
       );
-    if (
+    const changesCutoff =
       payload.cutoffDay !== undefined &&
-      payload.cutoffDay !== household.cutoff_day
-    ) {
-      let cursor = now;
-      for (;;) {
-        const period = await ensureHouseholdPeriod(client, householdId, cursor);
-        if (period.startsAt <= household.earliest) break;
-        cursor = new Date(period.startsAt.getTime() - 1);
-      }
-    }
+      payload.cutoffDay !== household.cutoff_day;
+    const previous = changesCutoff
+      ? await resolvePaydayPeriod(client, householdId, now)
+      : null;
     await client.query(
       `UPDATE households SET name=COALESCE($2,name),cutoff_day=COALESCE($3,cutoff_day),
        estimated_monthly_income=CASE WHEN $4::boolean THEN $5::bigint ELSE estimated_monthly_income END,
@@ -103,6 +98,28 @@ export async function updateHouseholdDetails(
         payload.estimatedMonthlyIncome ?? null,
       ],
     );
+    if (previous?.periodId) {
+      const current = await ensurePaydayPeriod(client, householdId, now);
+      await client.query(
+        `UPDATE household_periods AS target
+         SET budget_total_limit = source.budget_total_limit
+         FROM household_periods AS source
+         WHERE target.id = $2 AND source.id = $1
+           AND (source.budget_total_limit IS NOT NULL
+             OR EXISTS (SELECT 1 FROM monthly_budgets WHERE period_id = source.id))`,
+        [previous.periodId, current.periodId],
+      );
+      await client.query(
+        `INSERT INTO monthly_budgets (id, period_id, category_group, limit_amount)
+         SELECT gen_random_uuid(), $2, categories.key, COALESCE(source.limit_amount, 0)
+         FROM unnest(enum_range(NULL::category_group_key)) AS categories(key)
+         LEFT JOIN monthly_budgets source ON source.period_id = $1 AND source.category_group = categories.key
+         WHERE EXISTS (SELECT 1 FROM monthly_budgets WHERE period_id = $1)
+         ON CONFLICT (period_id, category_group)
+         DO UPDATE SET limit_amount = EXCLUDED.limit_amount, updated_at = now()`,
+        [previous.periodId, current.periodId],
+      );
+    }
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);

@@ -6,12 +6,12 @@ import Box from "@mui/material/Box";
 import { Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { SegmentedTabGroup } from "@/components/molecules/SegmentedTabGroup";
 import { ManualExpensePanel } from "@/components/organisms/quick-input/ManualExpensePanel";
 import { ManualIncomePanel } from "@/components/organisms/quick-input/ManualIncomePanel";
 import { ManualTransferSubPanel } from "@/components/organisms/quick-input/ManualTransferSubPanel";
+import { QuickInputManualSkeleton } from "@/components/organisms/quick-input/QuickInputManualSkeleton";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
 import { PATH } from "@/constants/paths";
 import { useAccountsQuery } from "@/hooks/queries/useTransactions";
@@ -56,12 +56,7 @@ export const QuickInputManualTab = () => {
   }, [prefillType]);
 
   if (isLoading) {
-    return (
-      <LoadingSpinner
-        label="Memuat rekening..."
-        subtitle="Mengambil daftar aset aktif untuk transaksi"
-      />
-    );
+    return <QuickInputManualSkeleton />;
   }
 
   if (isUnavailableQueryData(error) || (isError && data === undefined)) {

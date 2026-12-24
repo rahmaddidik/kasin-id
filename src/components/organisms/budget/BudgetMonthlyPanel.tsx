@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 import { StatusPill } from "@/components/atoms/StatusPill";
 import { HeroSummaryCard } from "@/components/molecules/HeroSummaryCard";
 import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
+import { BudgetMonthlySkeleton } from "@/components/organisms/budget/BudgetMonthlySkeleton";
 import { ConfigureBudgetSheet } from "@/components/organisms/budget/ConfigureBudgetSheet";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
 import { useMonthlyBudgetQuery } from "@/hooks/queries/useBudget";
@@ -55,6 +56,7 @@ export const BudgetMonthlyPanel = () => {
     <Box sx={styles.root}>
       <LoadingContentGate
         isLoading={isLoading && !data}
+        skeleton={<BudgetMonthlySkeleton />}
         compact
         label="Menyiapkan budget bulanan..."
         subtitle="Menyinkronkan realisasi dan batas aman harian"

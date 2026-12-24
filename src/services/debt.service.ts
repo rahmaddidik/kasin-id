@@ -8,6 +8,11 @@ import type {
 } from "@/types/domain";
 import type { WorkspaceMode } from "@/types/workspace";
 import { calculatePeriodCashflow } from "@/utils/cashflow";
+import {
+  buildIsoDateFromMonthKey,
+  getDefaultFirstDueMonth,
+  getReferenceNow,
+} from "@/utils/dateFormat";
 import { canUseMock } from "@/utils/featureAvailability";
 import { apiClient } from "./apiClient";
 
@@ -87,6 +92,12 @@ export const debtService = {
           payload.monthlyInstallment *
           (payload.totalTenor - (payload.paidTenor ?? 0)),
         dueDay: payload.dueDay,
+        dueDate:
+          buildIsoDateFromMonthKey(
+            payload.firstDueMonth ??
+              getDefaultFirstDueMonth(payload.dueDay, getReferenceNow()),
+            payload.dueDay,
+          ) ?? undefined,
         dueLabel: `${payload.dueDay} Des`,
         defaultAccountId: payload.defaultAccountId,
         autoSyncBudget: payload.autoSyncBudget,
@@ -142,6 +153,13 @@ export const debtService = {
         paidTenor,
         remainingPrincipal:
           payload.monthlyInstallment * (payload.totalTenor - paidTenor),
+        dueDate:
+          buildIsoDateFromMonthKey(
+            payload.firstDueMonth ??
+              debt.firstDueMonth ??
+              getDefaultFirstDueMonth(payload.dueDay, getReferenceNow()),
+            payload.dueDay,
+          ) ?? debt.dueDate,
         dueLabel: `${payload.dueDay} Des`,
         hasPayments,
         currentPeriodPaid: payload.currentPeriodPaid ?? debt.currentPeriodPaid,

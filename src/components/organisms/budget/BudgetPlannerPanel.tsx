@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/molecules/EmptyState";
 import { HeroSummaryCard } from "@/components/molecules/HeroSummaryCard";
 import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
 import { SectionHeader } from "@/components/molecules/SectionHeader";
+import { BudgetPlannerSkeleton } from "@/components/organisms/budget/BudgetPlannerSkeleton";
 import { PlannerDepositSheet } from "@/components/organisms/budget/PlannerDepositSheet";
 import { PlannerFormSheet } from "@/components/organisms/budget/PlannerFormSheet";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
@@ -72,6 +73,7 @@ export const BudgetPlannerPanel = () => {
     <Box sx={styles.root}>
       <LoadingContentGate
         isLoading={isLoading && !data}
+        skeleton={<BudgetPlannerSkeleton />}
         compact
         label="Menyiapkan target planner..."
         subtitle="Mengambil progres tabungan & dana tujuan keluarga"

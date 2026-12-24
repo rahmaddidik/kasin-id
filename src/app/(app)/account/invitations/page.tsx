@@ -1,7 +1,7 @@
 // #region IMPORT
 import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
 import { HouseholdInvitations } from "@/components/organisms/account/HouseholdInvitations";
+import { HouseholdInvitationsSkeleton } from "@/components/organisms/account/HouseholdInvitationsSkeleton";
 // #endregion
 
 // #region INTERFACE
@@ -10,7 +10,7 @@ import { HouseholdInvitations } from "@/components/organisms/account/HouseholdIn
 // #region MAIN RENDER
 export default function InvitationsPage() {
   return (
-    <Suspense fallback={<LoadingSpinner label="Memuat undangan..." />}>
+    <Suspense fallback={<HouseholdInvitationsSkeleton includeChrome />}>
       <HouseholdInvitations />
     </Suspense>
   );

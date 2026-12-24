@@ -32,6 +32,8 @@ export interface FormTextFieldProps<T extends FieldValues> {
   prefixText?: string;
   formatCurrency?: boolean;
   nullableCurrency?: boolean;
+  disabled?: boolean;
+  helperText?: string;
   endAdornment?: ReactNode;
 }
 // #endregion
@@ -52,6 +54,8 @@ export const FormTextField = <T extends FieldValues>({
   prefixText,
   formatCurrency = false,
   nullableCurrency = false,
+  disabled = false,
+  helperText,
   endAdornment,
 }: FormTextFieldProps<T>) => {
   const { control } = useFormContext<T>();
@@ -142,9 +146,10 @@ export const FormTextField = <T extends FieldValues>({
             size={size}
             multiline={multiline}
             minRows={minRows}
+            disabled={disabled}
             required={staticLabel || hideLabel ? false : required}
             error={Boolean(fieldState.error)}
-            helperText={fieldState.error?.message}
+            helperText={fieldState.error?.message ?? helperText}
             slotProps={slotProps}
           />
         );

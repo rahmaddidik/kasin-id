@@ -16,7 +16,11 @@ import { FormProvider, useForm } from "react-hook-form";
 import { ChoiceChip } from "@/components/atoms/ChoiceChip";
 import { FormTextField } from "@/components/molecules/FormTextField";
 import { BottomSheetFooter } from "@/components/organisms/BottomSheet";
-import { AI_MAX_RECORDING_SECONDS } from "@/constants/ai";
+import {
+  AI_INLINE_MAX_BYTES,
+  AI_MAX_MEDIA_BYTES,
+  AI_MAX_RECORDING_SECONDS,
+} from "@/constants/ai";
 import { PATH } from "@/constants/paths";
 import { VOICE_SAMPLE_TRANSCRIPTS } from "@/data/aiSamples.mock";
 import { useParseVoiceMutation } from "@/hooks/queries/useAi";
@@ -60,6 +64,7 @@ export const QuickInputVoiceTab = ({
   const router = useRouter();
   const { cacheScope, householdId, mode } = useAppWorkspace();
   const isMock = canUseMock(mode);
+  const canUploadAudio = mode === "household" && Boolean(householdId);
   const [isUploadingBlob, setIsUploadingBlob] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const mounted = useRef(false);
@@ -83,6 +88,7 @@ export const QuickInputVoiceTab = ({
     transcriptStatus,
     errorReason,
     captureError,
+    stoppedAtSizeLimit,
     seconds,
     audioBase64,
     audioBlob,
@@ -90,9 +96,17 @@ export const QuickInputVoiceTab = ({
     startRecording,
     stopRecording,
   } = useVoiceRecorder({
+    maxRecordingBytes: canUploadAudio
+      ? AI_MAX_MEDIA_BYTES
+      : AI_INLINE_MAX_BYTES,
     onTranscript: (text) =>
       form.setValue("transcript", text, { shouldValidate: true }),
   });
+  const hasTranscript = Boolean(transcript.trim());
+  const hasAudio = Boolean(audioBase64 || audioBlob);
+  const isRecording = ["starting", "listening", "stopping"].includes(
+    voiceState,
+  );
 
   const handleToggleMic = () => {
     if (voiceState === "listening") {
@@ -111,18 +125,12 @@ export const QuickInputVoiceTab = ({
     form.formState.isSubmitting;
 
   const handleProcessAi = async (values: VoiceInputFormData) => {
+    if (isRecording || (!values.transcript && !hasAudio)) return;
     setUploadError(null);
-    const captured =
-      voiceState === "listening"
-        ? await stopRecording()
-        : { audioBase64, audioBlob, audioMimeType };
-
-    if (!values.transcript && !captured.audioBase64 && !captured.audioBlob)
-      return;
 
     let blobPathname: string | undefined;
-    if (!captured.audioBase64 && captured.audioBlob) {
-      if (mode !== "household" || !householdId) {
+    if (!audioBase64 && audioBlob) {
+      if (!canUploadAudio || !householdId) {
         setUploadError(
           "Gunakan rekaman lebih singkat (maks. 2,8 MB) pada mode demo.",
         );
@@ -131,7 +139,7 @@ export const QuickInputVoiceTab = ({
       setIsUploadingBlob(true);
       try {
         blobPathname = await uploadAiMediaToBlob(
-          captured.audioBlob,
+          audioBlob,
           "rekaman-suara.webm",
           householdId,
         );
@@ -150,9 +158,9 @@ export const QuickInputVoiceTab = ({
     try {
       const result = await parseVoiceMutation.mutateAsync({
         transcript: values.transcript,
-        audioBase64: captured.audioBase64,
+        audioBase64,
         blobPathname,
-        mimeType: captured.audioMimeType,
+        mimeType: audioMimeType,
       });
       if (!mounted.current) return;
       setAiReviewResult(result, cacheScope);
@@ -181,7 +189,7 @@ export const QuickInputVoiceTab = ({
             }
             variant="recording"
             disabled={
-              parseVoiceMutation.isPending ||
+              isProcessing ||
               voiceState === "starting" ||
               voiceState === "stopping"
             }
@@ -215,13 +223,13 @@ export const QuickInputVoiceTab = ({
             size="small"
             label={
               voiceState === "listening"
-                ? `Mendengarkan... (${seconds}d)`
+                ? `Sedang merekam · ${seconds} detik`
                 : voiceState === "denied"
                   ? "Mikrofon Tidak Tersedia"
                   : voiceState === "starting" || voiceState === "stopping"
                     ? "Menyiapkan rekaman..."
-                    : audioBase64 || audioBlob
-                      ? "Rekaman siap diproses"
+                    : hasAudio
+                      ? "Rekaman siap"
                       : `Ketuk mikrofon · maks. ${AI_MAX_RECORDING_SECONDS} detik`
             }
             sx={styles.statusChip}
@@ -232,7 +240,12 @@ export const QuickInputVoiceTab = ({
           <Alert
             severity="warning"
             action={
-              <Button type="button" size="small" onClick={handleToggleMic}>
+              <Button
+                type="button"
+                size="small"
+                disabled={isProcessing}
+                onClick={handleToggleMic}
+              >
                 Coba Lagi
               </Button>
             }
@@ -241,11 +254,38 @@ export const QuickInputVoiceTab = ({
           </Alert>
         )}
 
-        {captureError && <Alert severity="error">{captureError}</Alert>}
+        {captureError && (
+          <Alert
+            severity={hasTranscript ? "warning" : "error"}
+            action={
+              !hasTranscript && (
+                <Button
+                  type="button"
+                  size="small"
+                  disabled={isProcessing}
+                  onClick={handleToggleMic}
+                >
+                  Rekam ulang
+                </Button>
+              )
+            }
+          >
+            {captureError}{" "}
+            {hasTranscript
+              ? "Teks yang ada tetap bisa diproses."
+              : "Kamu juga bisa mengetik detail transaksi di bawah."}
+          </Alert>
+        )}
+        {stoppedAtSizeLimit && (
+          <Alert severity="info">
+            Rekaman dihentikan mendekati batas ukuran. Bagian yang sudah terekam
+            siap diproses.
+          </Alert>
+        )}
         {uploadError && <Alert severity="error">{uploadError}</Alert>}
         <Card sx={styles.transcriptCard}>
           <Typography variant="overline" color="primary.main">
-            TRANSKRIP LANGSUNG
+            TRANSKRIP ATAU CATATAN
           </Typography>
           <FormTextField<VoiceInputFormData>
             name="transcript"
@@ -254,16 +294,16 @@ export const QuickInputVoiceTab = ({
             multiline
             minRows={2}
             size="small"
-            placeholder={
-              voiceState === "listening" && transcriptStatus === "listening"
-                ? "Mendengarkan suara..."
-                : "Contoh: Beli groceries di Alfamart 185 ribu bayar pakai Bank Jago..."
-            }
+            placeholder="Contoh: Beli belanjaan 185 ribu, bayar pakai Bank Jago."
           />
-          {transcriptStatus === "unavailable" && (
-            <Typography variant="caption" color="text.secondary">
-              Transkrip langsung tidak tersedia pada browser ini. Rekaman tetap
-              dapat diproses dengan Gemini.
+          {hasAudio && !hasTranscript && (
+            <Typography role="status" variant="caption" color="text.secondary">
+              Transkrip akan dibuat saat kamu memproses rekaman.
+            </Typography>
+          )}
+          {voiceState === "listening" && transcriptStatus === "unavailable" && (
+            <Typography role="status" variant="caption" color="text.secondary">
+              Transkrip langsung tidak tersedia. Rekaman tetap berjalan.
             </Typography>
           )}
           {isMock && (
@@ -344,16 +384,15 @@ export const QuickInputVoiceTab = ({
               />
             }
             aria-busy={isProcessing}
-            disabled={
-              ["starting", "listening", "stopping"].includes(voiceState) ||
-              (!transcript.trim() && !audioBase64 && !audioBlob)
-            }
+            disabled={isRecording || (!hasTranscript && !hasAudio)}
           >
             {isUploadingBlob
               ? "Mengunggah rekaman..."
               : isProcessing
                 ? "Memproses dengan Kasin.ID..."
-                : "Proses dengan Kasin.ID"}
+                : !hasAudio && hasTranscript
+                  ? "Proses teks"
+                  : "Proses dengan Kasin.ID"}
           </Button>
         </BottomSheetFooter>
       </Box>

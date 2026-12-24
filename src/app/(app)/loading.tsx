@@ -1,5 +1,5 @@
 // #region IMPORT
-import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
+import { DashboardSkeleton } from "@/components/organisms/dashboard/DashboardSkeleton";
 
 // #endregion
 
@@ -7,7 +7,7 @@ import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
 // #endregion
 
 // #region MAIN RENDER
-const AppLoading = () => <LoadingSpinner />;
+const AppLoading = () => <DashboardSkeleton includeChrome />;
 
 export default AppLoading;
 // #endregion

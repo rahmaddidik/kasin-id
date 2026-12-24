@@ -1,6 +1,9 @@
 import type { Pool } from "pg";
 import { queryHouseholdMonthlyBudget } from "@/lib/budgetsLedger";
-import { resolveHouseholdPeriod } from "@/lib/householdPeriods";
+import {
+  formatHouseholdPeriodLabel,
+  resolvePaydayPeriod,
+} from "@/lib/householdPeriods";
 import type {
   DashboardSummaryResponse,
   PeriodScope,
@@ -39,7 +42,7 @@ export async function queryDashboardSummary(
   const client = await pool.connect();
   try {
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    const bounds = await resolveHouseholdPeriod(client, householdId, now);
+    const bounds = await resolvePaydayPeriod(client, householdId, now);
     const budget = await queryHouseholdMonthlyBudget(
       client,
       householdId,
@@ -50,15 +53,11 @@ export async function queryDashboardSummary(
       rows: [row],
     } = await client.query<DashboardRow>(
       `WITH household_clock AS (
-       SELECT h.timezone, $4::timestamptz AT TIME ZONE h.timezone AS local_now,
-              p.id AS period_id, p.starts_at, p.ends_at
+       SELECT h.timezone, $4::timestamptz AT TIME ZONE h.timezone AS local_now
        FROM households h
-       LEFT JOIN household_periods p ON p.household_id = h.id
-         AND p.starts_at <= $4::timestamptz AND p.ends_at > $4::timestamptz
        WHERE h.id = $1
      ), bounds AS (
-       SELECT period_id,
-              $5::timestamptz AS month_start,
+       SELECT $5::timestamptz AS month_start,
               $6::timestamptz AS month_end,
               CASE $3
                 WHEN 'day' THEN date_trunc('day', local_now) AT TIME ZONE timezone
@@ -106,7 +105,10 @@ export async function queryDashboardSummary(
     await client.query("COMMIT");
     return {
       period,
-      periodLabel: PERIOD_LABELS[period],
+      periodLabel:
+        period === "month" && bounds.cutoffDay !== 1
+          ? `Net Cashflow · ${formatHouseholdPeriodLabel(bounds.startsAt, bounds.endsAt, bounds.timezone)}`
+          : PERIOD_LABELS[period],
       netCashflow,
       surplusPercent:
         totalIncome > 0 ? Math.round((netCashflow / totalIncome) * 100) : 0,

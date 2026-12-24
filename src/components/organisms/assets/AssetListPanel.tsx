@@ -14,6 +14,7 @@ import { HeroSummaryCard } from "@/components/molecules/HeroSummaryCard";
 import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
 import { SectionHeader } from "@/components/molecules/SectionHeader";
 import { AccountFormSheet } from "@/components/organisms/assets/AccountFormSheet";
+import { AssetListSkeleton } from "@/components/organisms/assets/AssetListSkeleton";
 import { TransferAssetSheet } from "@/components/organisms/assets/TransferAssetSheet";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
 import { useAssetOverviewQuery } from "@/hooks/queries/useAssets";
@@ -49,6 +50,7 @@ export const AssetListPanel = () => {
     <Box sx={styles.root}>
       <LoadingContentGate
         isLoading={isLoading && !data}
+        skeleton={<AssetListSkeleton />}
         compact
         label="Menyiapkan daftar aset..."
         subtitle="Memuat saldo rekening bank, investasi, dan e-wallet"

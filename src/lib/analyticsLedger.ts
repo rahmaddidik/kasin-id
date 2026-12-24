@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import { CATEGORY_GROUP_KEYS, CATEGORY_GROUPS } from "@/constants/categories";
 import {
   type AnalyticsTxRow,
@@ -16,7 +16,7 @@ import {
 import {
   formatHouseholdPeriodTitle,
   formatHouseholdShortLegend,
-  resolveHouseholdPeriod,
+  resolvePaydayPeriod,
 } from "@/lib/householdPeriods";
 import { LedgerError } from "@/lib/ledgerErrors";
 import type {
@@ -35,11 +35,38 @@ export async function readHouseholdAnalyticsReport(
   offset = 0,
   now = new Date(),
 ): Promise<AnalyticsReportResponse> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    const report = await queryAnalyticsReport(
+      client,
+      householdId,
+      period,
+      offset,
+      now,
+    );
+    await client.query("COMMIT");
+    return report;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function queryAnalyticsReport(
+  client: PoolClient,
+  householdId: string,
+  period: PeriodScope,
+  offset: number,
+  now: Date,
+): Promise<AnalyticsReportResponse> {
   const safeOffset = Math.min(0, Math.trunc(offset));
   const {
     rows: [houseRow],
-  } = await pool.query<{ timezone: string; cutoff_day: number }>(
-    `SELECT timezone, cutoff_day FROM households WHERE id = $1`,
+  } = await client.query<{ id: string }>(
+    `SELECT id FROM households WHERE id = $1`,
     [householdId],
   );
   if (!houseRow) {
@@ -118,38 +145,45 @@ export async function readHouseholdAnalyticsReport(
     currentBuckets = buildYearBuckets(curYear);
     baselineBuckets = buildYearBuckets(baseYear);
   } else {
-    let current = await resolveHouseholdPeriod(pool, householdId, now);
-    for (let index = 0; index > safeOffset; index--) {
-      current = await resolveHouseholdPeriod(
-        pool,
-        householdId,
-        new Date(current.startsAt.getTime() - 1),
-      );
-    }
-    const baseline = await resolveHouseholdPeriod(
-      pool,
+    const current = await resolvePaydayPeriod(
+      client,
       householdId,
-      new Date(current.startsAt.getTime() - 1),
+      now,
+      -safeOffset,
+    );
+    const baseline = await resolvePaydayPeriod(
+      client,
+      householdId,
+      now,
+      1 - safeOffset,
     );
     const cur = { start: current.startsAt, end: current.endsAt };
     const base = { start: baseline.startsAt, end: baseline.endsAt };
     currentWindow = {
       start: cur.start,
       end: cur.end,
-      title: formatHouseholdPeriodTitle(cur.start, cur.end),
-      legend: formatHouseholdShortLegend(cur.start, cur.end),
+      title: formatHouseholdPeriodTitle(cur.start, cur.end, current.timezone),
+      legend: formatHouseholdShortLegend(cur.start, cur.end, current.timezone),
     };
     baselineWindow = {
       start: base.start,
       end: base.end,
-      title: formatHouseholdPeriodTitle(base.start, base.end),
-      legend: formatHouseholdShortLegend(base.start, base.end),
+      title: formatHouseholdPeriodTitle(
+        base.start,
+        base.end,
+        baseline.timezone,
+      ),
+      legend: formatHouseholdShortLegend(
+        base.start,
+        base.end,
+        baseline.timezone,
+      ),
     };
-    currentBuckets = buildMonthBuckets(cur.start, cur.end);
-    baselineBuckets = buildMonthBuckets(base.start, base.end);
+    currentBuckets = await buildMonthBuckets(client, current);
+    baselineBuckets = await buildMonthBuckets(client, baseline);
   }
 
-  const { rows: txRows } = await pool.query<AnalyticsTxRow>(
+  const { rows: txRows } = await client.query<AnalyticsTxRow>(
     `SELECT type, category_group, amount::text, occurred_at
      FROM transactions
      WHERE household_id = $1
@@ -199,8 +233,10 @@ export async function readHouseholdAnalyticsReport(
 
     return {
       label: bucket.label,
+      dateRange: bucket.dateRange,
+      baselineDateRange: baseBucket?.dateRange,
       current: isFuture ? null : cumCurrent,
-      baseline: cumBaseline,
+      baseline: baseBucket ? cumBaseline : null,
       income: isFuture ? 0 : curBucketStats.income,
       expense: isFuture ? 0 : curBucketStats.expense,
       isCurrentCheckpoint: idx === lastActiveBucketIdx,

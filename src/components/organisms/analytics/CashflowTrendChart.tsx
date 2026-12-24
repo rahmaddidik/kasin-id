@@ -245,13 +245,26 @@ export const CashflowTrendChart = ({
           )}
 
           <Tooltip
-            formatter={(value, name) => {
+            filterNull={!points[0]?.dateRange}
+            labelFormatter={(label) => {
+              const range = points.find(
+                (point) => point.label === label,
+              )?.dateRange;
+              return range ? `${label} (${range})` : label;
+            }}
+            formatter={(value, name, entry) => {
               const numeric = resolveNumericValue(value);
+              const point = entry.payload as AnalyticsPoint | undefined;
+              const baselineRange = point?.baselineDateRange;
+              const baselineLabel =
+                baselineRange && baselineRange !== point?.dateRange
+                  ? `${baselineLegendLabel} (${baselineRange})`
+                  : baselineLegendLabel;
               return [
                 numeric !== null
                   ? formatRupiah(numeric, { signed: true, masked })
                   : "-",
-                name === "current" ? currentLegendLabel : baselineLegendLabel,
+                name === "current" ? currentLegendLabel : baselineLabel,
               ];
             }}
             contentStyle={getChartTooltipStyle(theme)}

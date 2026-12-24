@@ -12,6 +12,7 @@ import { generateSxStyle } from "@/utils/generateSxStyle";
 // #region INTERFACE
 export interface LoadingContentGateProps {
   isLoading: boolean;
+  skeleton?: ReactNode;
   label?: string;
   subtitle?: string;
   chipLabel?: string;
@@ -25,17 +26,20 @@ export interface LoadingContentGateProps {
 // #region MAIN RENDER
 export const LoadingContentGate = ({
   isLoading,
+  skeleton,
   label,
   subtitle,
   chipLabel,
   compact = false,
-  delayMs = 200,
-  minDurationMs = 200,
+  delayMs,
+  minDurationMs,
   children,
 }: LoadingContentGateProps) => {
+  const effectiveDelayMs = delayMs ?? (skeleton ? 0 : 200);
+  const effectiveMinDurationMs = minDurationMs ?? (skeleton ? 180 : 200);
   const showLoading = useDelayedLoading(isLoading, {
-    delayMs,
-    minDurationMs,
+    delayMs: effectiveDelayMs,
+    minDurationMs: effectiveMinDurationMs,
   });
   const [didShowLoading, setDidShowLoading] = useState(false);
 
@@ -48,32 +52,55 @@ export const LoadingContentGate = ({
   return (
     <AnimatePresence mode="wait" initial={false}>
       {showLoading ? (
-        <Box
-          key="loading"
-          component={motion.div}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 0.985 }}
-          transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
-          sx={styles.stage}
-        >
-          <LoadingSpinner
-            delayMs={0}
-            label={label}
-            subtitle={subtitle}
-            chipLabel={chipLabel}
-            compact={compact}
-          />
-        </Box>
+        skeleton ? (
+          <Box
+            key="loading"
+            role="status"
+            aria-busy="true"
+            aria-label={label ?? "Memuat konten"}
+            component={motion.div}
+            initial={{ opacity: 0.7 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            sx={styles.skeletonStage}
+          >
+            {skeleton}
+          </Box>
+        ) : (
+          <Box
+            key="loading"
+            component={motion.div}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 0.985 }}
+            transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            sx={styles.stage}
+          >
+            <LoadingSpinner
+              delayMs={0}
+              label={label}
+              subtitle={subtitle}
+              chipLabel={chipLabel}
+              compact={compact}
+            />
+          </Box>
+        )
       ) : isLoading ? (
         <Box key="pending" sx={styles.pending} aria-busy="true" />
       ) : (
         <Box
           key="content"
           component={motion.div}
-          initial={didShowLoading ? { opacity: 0, y: 12 } : false}
+          initial={
+            didShowLoading
+              ? skeleton
+                ? { opacity: 0 }
+                : { opacity: 0, y: 12 }
+              : false
+          }
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
           sx={styles.content}
         >
           {children}
@@ -90,6 +117,12 @@ const styles = generateSxStyle({
     flex: 1,
     display: "flex",
     flexDirection: "column",
+  },
+  skeletonStage: {
+    flex: 1,
+    display: "flex",
+    flexDirection: "column",
+    gap: 4,
   },
   pending: {
     flex: 1,

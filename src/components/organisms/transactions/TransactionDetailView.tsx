@@ -15,6 +15,7 @@ import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { DialogConfirm } from "@/components/organisms/DialogConfirm";
 import { EditTransactionSheet } from "@/components/organisms/transactions/EditTransactionSheet";
+import { TransactionDetailSkeleton } from "@/components/organisms/transactions/TransactionDetailSkeleton";
 import { CATEGORY_GROUPS } from "@/constants/categories";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
 import { PATH } from "@/constants/paths";
@@ -85,6 +86,7 @@ export const TransactionDetailView = ({
 
       <LoadingContentGate
         isLoading={isLoading && !tx}
+        skeleton={<TransactionDetailSkeleton />}
         label="Memuat detail transaksi..."
         subtitle="Sebentar ya, sedang mengambil rincian struk"
       >

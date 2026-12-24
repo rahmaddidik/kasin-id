@@ -147,7 +147,7 @@ Checklist historis sebelum deployment (rincian bukti per skenario belum diperbar
 
 - Halaman Akun & Pengaturan, avatar pada AppBar empat tab, dan halaman katalog kategori telah mengikuti rancangan FigCraft.
 - Notifikasi PostgreSQL tersedia untuk sesi Google. Aktivitas transaksi, pengingat cicilan H-3, ringkasan mingguan berdasarkan agregat ledger, serta insight yang diminta melalui Gemini masuk daftar pengguna. Home dan Notifikasi membentuk pengingat ketika dibuka. Status baca dan preferensi bersifat per pengguna; identitas tetap mencegah duplikasi saat refresh.
-- Pemilik dapat mengubah nama buku kas, perkiraan pendapatan, dan cut-off tanggal 1–31. Periode lama dan aktif disimpan sebelum perubahan; semua query ledger terkait diinvalidasi setelah penyimpanan.
+- Pemilik dapat mengubah nama buku kas, perkiraan pendapatan, dan cut-off tanggal 1–31. Cut-off baru langsung mengubah rentang laporan dan Budget Bulanan, dan semua query ledger terkait diinvalidasi setelah penyimpanan.
 - Pemilik dapat membuat undangan melalui Akun & Pengaturan → Undangan keluarga. Tautan bertanda tangan mengikat ID dan versi; login Google memeriksa email penerima serta membuat membership dalam transaksi provisioning. Pengguna baru langsung memperoleh buku kas undangan; keputusan 22 Desember menjadikan buku kas undangan sebagai default juga untuk pengguna lama.
 - Migrasi `0007_invitation_delivery_started_at.sql` diterapkan. Worker Resend menggunakan klaim sementara dan idempotency key. Pengujian memakai provider tiruan; email nyata memerlukan `RESEND_API_KEY`, `INVITATION_FROM_EMAIL`, URL publik aplikasi, serta penjadwalan worker. Uji penerimaan dengan callback OAuth asli masih terbuka.
 
@@ -374,9 +374,10 @@ Untuk pilihan **Sudah termasuk**, simpan referensi pengeluaran di `household_onb
 
 #### Satu periode untuk Budget, Home, dan Analytics
 
-- `household_periods` menyimpan batas waktu aktual dan zona yang dipakai ketika periode dibuat. Rentang memakai awal inklusif dan akhir eksklusif. API menggunakan periode yang sama saat menyimpan budget, menghitung transaksi, dan membuat laporan pada filter bulanan yang setara.
-- Periode pertama mengikuti cut-off household. Untuk cut-off 29–31, gunakan tanggal terakhir saat bulan lebih pendek. Saat cut-off berubah, periode aktif selesai pada batas tersimpan. Periode berikutnya dimulai tepat pada akhir itu dan berakhir pada kejadian cut-off baru pertama setelah awal periode tersebut. Tampilkan rentang tanggal aktual pada siklus transisi. Pertahankan periode lama ketika menarik laporan historis.
-- Pemakaian periode tetap berlaku saat budget dilewati. Satu kategori punya maksimal satu alokasi per periode. Pembuatan periode berjalan di bawah kunci household. Migrasi kedua memasang exclusion constraint PostgreSQL untuk menolak rentang yang tumpang tindih dalam household yang sama. Dua periode boleh bertemu pada batas akhir dan awal.
+- Home, Analytics, Insight bulanan, ekspor, dan Budget Bulanan menghitung rentang gajian dari cut-off serta zona waktu household. Awal rentang inklusif dan akhir eksklusif. Untuk cut-off 29–31, gunakan tanggal terakhir saat bulan lebih pendek.
+- Setelah perubahan cut-off disimpan, laporan bulanan aktif dan historis langsung dikelompokkan ulang menurut rentang gajian yang baru. Alokasi Budget Bulanan aktif dibawa ke rentang yang baru. Tanggal transaksi dan saldo tetap mengikuti ledger.
+- Siklus Cicilan memakai jadwal independen dan pembayaran yang sudah tertaut tetap pada siklus semula. Target dan durasi Planner mengikuti data target masing-masing. Kuota Saving bulanan yang ditampilkan di Planner mengikuti Budget Bulanan.
+- `household_periods` menyimpan siklus Cicilan dan periode alokasi Budget Bulanan. Pembuatan periode berjalan di bawah kunci household. Exclusion constraint PostgreSQL mencegah rentang tumpang tindih di siklus Cicilan atau dalam jadwal cut-off yang sama untuk satu household.
 
 #### Undangan dan pemulihan pengiriman
 
@@ -401,7 +402,7 @@ Relasi transaksi ke utang, planner, dan rekening default cicilan memakai pasanga
 | Saldo input Rp950.000, pengeluaran Rp50.000 sudah termasuk | Total pemasukan Home Rp1.000.000, pengeluaran Rp50.000, arus kas bersih Rp950.000, saldo Rp950.000. |
 | Saldo input Rp950.000, pengeluaran Rp50.000 belum termasuk | Total pemasukan Home Rp950.000, pengeluaran Rp50.000, arus kas bersih Rp900.000, saldo Rp900.000. |
 | Koreksi atau hapus pengeluaran yang sudah termasuk saldo | Pengeluaran dan budget mengikuti perubahan. Saldo yang dilaporkan tetap sama. |
-| Cut-off berubah dan pengguna membuka laporan periode lama | Rentang historis tetap sama. Transaksi pada batas akhir periode masuk periode berikutnya. |
+| Cut-off berubah dan pengguna membuka laporan periode lama | Laporan langsung memakai rentang gajian baru. Transaksi pada batas akhir periode masuk periode berikutnya. |
 | Email undangan gagal dikirim | Owner tetap bisa membuka Home dan mencoba kirim lagi. |
 | Worker berhenti setelah provider menerima permintaan | Klaim dapat diambil ulang dengan identitas percobaan yang sama. |
 | Id aset, planner, atau utang berasal dari household lain | Referensi ditolak. Pembayaran juga ditolak jika transaksi terhubung ke utang berbeda. |

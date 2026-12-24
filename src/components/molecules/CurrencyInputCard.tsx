@@ -40,6 +40,7 @@ export interface CurrencyInputCardProps {
     | "info.main";
   rightSlot?: ReactNode;
   showEditIcon?: boolean;
+  autoFocus?: boolean;
   suffixText?: string;
   tone?: CurrencyCardTone;
   size?: CurrencyCardSize;
@@ -63,6 +64,7 @@ export const CurrencyInputCard = ({
   labelColor = "text.secondary",
   rightSlot,
   showEditIcon = false,
+  autoFocus = false,
   suffixText,
   tone = "pinkOutline",
   size = "hero",
@@ -108,6 +110,7 @@ export const CurrencyInputCard = ({
           </Typography>
           <InputBase
             inputRef={inputRef}
+            autoFocus={autoFocus}
             fullWidth
             value={formatted}
             placeholder="0"

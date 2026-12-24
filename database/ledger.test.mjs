@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { Pool } from "pg";
@@ -70,38 +70,11 @@ test("PostgreSQL ledger isolates households and handles assets, manual transacti
   try {
     await admin.query(`CREATE SCHEMA ${schema}`);
     schemaCreated = true;
-    await pool.query(
-      await readFile("database/migrations/0001_initial_schema.sql", "utf8"),
-    );
-    await pool.query(
-      await readFile("database/migrations/0002_period_integrity.sql", "utf8"),
-    );
-    await pool.query(
-      await readFile(
-        "database/migrations/0003_account_badge_color.sql",
-        "utf8",
-      ),
-    );
-
-    await pool.query(
-      await readFile(
-        "database/migrations/0004_debt_payment_period.sql",
-        "utf8",
-      ),
-    );
-
-    await pool.query(
-      await readFile(
-        "database/migrations/0006_monthly_budget_total_limit.sql",
-        "utf8",
-      ),
-    );
-    await pool.query(
-      await readFile(
-        "database/migrations/0010_debt_first_due_month.sql",
-        "utf8",
-      ),
-    );
+    for (const file of (await readdir("database/migrations"))
+      .filter((name) => name.endsWith(".sql"))
+      .sort()) {
+      await pool.query(await readFile(`database/migrations/${file}`, "utf8"));
+    }
 
     const now = new Date("2026-12-19T05:00:00Z");
     const ownerA = await provisionGoogleAccount(pool, {

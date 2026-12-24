@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AI_AUDIO_MIME_TYPES,
   AI_INLINE_MAX_BYTES,
-  AI_MAX_MEDIA_BYTES,
   AI_MAX_RECORDING_SECONDS,
+  AI_RECORDING_BITS_PER_SECOND,
+  AI_RECORDING_CHUNK_MS,
+  AI_RECORDING_FINAL_CHUNK_RESERVE_BYTES,
   AI_SILENCE_CHECK_INTERVAL_MS,
   AI_SILENCE_RMS_THRESHOLD,
   AI_SILENCE_TIMEOUT_MS,
@@ -31,13 +33,18 @@ export interface CapturedVoiceAudio {
 }
 
 interface UseVoiceRecorderOptions {
+  maxRecordingBytes: number;
   onTranscript: (text: string) => void;
 }
 
-export const useVoiceRecorder = ({ onTranscript }: UseVoiceRecorderOptions) => {
+export const useVoiceRecorder = ({
+  maxRecordingBytes,
+  onTranscript,
+}: UseVoiceRecorderOptions) => {
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
   const [errorReason, setErrorReason] = useState<MediaErrorReason | null>(null);
   const [captureError, setCaptureError] = useState<string | null>(null);
+  const [stoppedAtSizeLimit, setStoppedAtSizeLimit] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [audio, setAudio] = useState<CapturedVoiceAudio>({});
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -164,6 +171,7 @@ export const useVoiceRecorder = ({ onTranscript }: UseVoiceRecorderOptions) => {
     if (startingRef.current || recorderRef.current) return;
     setErrorReason(null);
     setCaptureError(null);
+    setStoppedAtSizeLimit(false);
     setAudio({});
     capturedRef.current = {};
     if (
@@ -188,14 +196,25 @@ export const useVoiceRecorder = ({ onTranscript }: UseVoiceRecorderOptions) => {
       }
       streamRef.current = stream;
       const supportedMime = pickSupportedAudioMime();
-      const recorder = supportedMime
-        ? new MediaRecorder(stream, { mimeType: supportedMime })
-        : new MediaRecorder(stream);
-      const chunks: BlobPart[] = [];
+      const recorder = new MediaRecorder(stream, {
+        mimeType: supportedMime,
+        audioBitsPerSecond: AI_RECORDING_BITS_PER_SECOND,
+      });
+      const chunks: Blob[] = [];
+      const stopAtBytes =
+        maxRecordingBytes - AI_RECORDING_FINAL_CHUNK_RESERVE_BYTES;
+      let recordedBytes = 0;
+      let reachedSizeLimit = false;
       recorderRef.current = recorder;
       pendingRef.current = new Promise<CapturedVoiceAudio>((resolve) => {
         recorder.ondataavailable = (event) => {
-          if (event.data.size > 0) chunks.push(event.data);
+          if (generation !== generationRef.current || !event.data.size) return;
+          recordedBytes += event.data.size;
+          if (recordedBytes <= maxRecordingBytes) chunks.push(event.data);
+          if (recordedBytes >= stopAtBytes && recorder.state !== "inactive") {
+            reachedSizeLimit = true;
+            void stopRecording();
+          }
         };
         recorder.onstop = async () => {
           if (generation !== generationRef.current) {
@@ -205,17 +224,19 @@ export const useVoiceRecorder = ({ onTranscript }: UseVoiceRecorderOptions) => {
           stopMedia();
           let captured: CapturedVoiceAudio = {};
           try {
-            const mime = (recorder.mimeType || supportedMime || "")
+            if (recordedBytes > maxRecordingBytes) {
+              throw new Error("Rekaman melebihi batas ukuran.");
+            }
+            if (!recordedBytes) throw new Error("Rekaman kosong.");
+            const mime = (recorder.mimeType || chunks[0]?.type || "")
               .split(";")[0]
               .toLowerCase();
             const audioMimeType = AI_AUDIO_MIME_TYPES.find(
               (value) => value === mime,
             );
+            if (!audioMimeType)
+              throw new Error("Format rekaman tidak didukung.");
             const blob = new Blob(chunks, { type: audioMimeType });
-            if (!audioMimeType || !blob.size || blob.size > AI_MAX_MEDIA_BYTES)
-              throw new Error(
-                "Rekaman kosong, tidak didukung, atau melebihi 6 MB.",
-              );
             if (blob.size <= AI_INLINE_MAX_BYTES) {
               const { base64 } = await readBlobAsBase64(blob);
               captured = { audioBase64: base64, audioMimeType };
@@ -233,6 +254,9 @@ export const useVoiceRecorder = ({ onTranscript }: UseVoiceRecorderOptions) => {
           if (generation === generationRef.current) {
             capturedRef.current = captured;
             setAudio(captured);
+            setStoppedAtSizeLimit(
+              reachedSizeLimit && Boolean(captured.audioMimeType),
+            );
             recorderRef.current = null;
             pendingRef.current = null;
             setVoiceState("idle");
@@ -251,7 +275,7 @@ export const useVoiceRecorder = ({ onTranscript }: UseVoiceRecorderOptions) => {
           resolve({});
         };
       });
-      recorder.start();
+      recorder.start(AI_RECORDING_CHUNK_MS);
       setSeconds(0);
       setVoiceState("listening");
       limitRef.current = setTimeout(
@@ -272,13 +296,20 @@ export const useVoiceRecorder = ({ onTranscript }: UseVoiceRecorderOptions) => {
     } finally {
       startingRef.current = false;
     }
-  }, [startSilenceWatcher, startTranscript, stopMedia, stopRecording]);
+  }, [
+    maxRecordingBytes,
+    startSilenceWatcher,
+    startTranscript,
+    stopMedia,
+    stopRecording,
+  ]);
 
   return {
     voiceState,
     transcriptStatus,
     errorReason,
     captureError,
+    stoppedAtSizeLimit,
     seconds,
     ...audio,
     startRecording,

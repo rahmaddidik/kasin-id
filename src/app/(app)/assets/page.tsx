@@ -1,6 +1,6 @@
 // #region IMPORT
 import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
+import { AssetListSkeleton } from "@/components/organisms/assets/AssetListSkeleton";
 import { AssetsView } from "@/components/organisms/assets/AssetsView";
 
 // #endregion
@@ -10,14 +10,7 @@ import { AssetsView } from "@/components/organisms/assets/AssetsView";
 
 // #region MAIN RENDER
 const AssetsPage = () => (
-  <Suspense
-    fallback={
-      <LoadingSpinner
-        label="Menyiapkan aset & cicilan..."
-        subtitle="Memuat saldo rekening, investasi, dan jadwal cicilan"
-      />
-    }
-  >
+  <Suspense fallback={<AssetListSkeleton includeChrome />}>
     <AssetsView />
   </Suspense>
 );

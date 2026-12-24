@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/molecules/PageHeader";
 import { SectionHeader } from "@/components/molecules/SectionHeader";
 import { NotificationActivityList } from "@/components/organisms/notifications/NotificationActivityList";
 import { NotificationAttention } from "@/components/organisms/notifications/NotificationAttention";
+import { NotificationsSkeleton } from "@/components/organisms/notifications/NotificationsSkeleton";
 import { PATH } from "@/constants/paths";
 import {
   useMarkAllNotificationsRead,
@@ -78,6 +79,7 @@ export function NotificationsView() {
       />
       <LoadingContentGate
         isLoading={isLoading && !data}
+        skeleton={<NotificationsSkeleton />}
         compact
         label="Memuat notifikasi..."
       >

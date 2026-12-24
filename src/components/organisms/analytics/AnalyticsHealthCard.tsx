@@ -17,6 +17,7 @@ export interface AnalyticsHealthCardProps {
   badgePositive: boolean;
   description: string;
   isRefreshing: boolean;
+  canRefresh: boolean;
   onRefresh: () => void;
 }
 // #endregion
@@ -28,6 +29,7 @@ export const AnalyticsHealthCard = ({
   badgePositive,
   description,
   isRefreshing,
+  canRefresh,
   onRefresh,
 }: AnalyticsHealthCardProps) => (
   <Card sx={styles.healthCard}>
@@ -47,7 +49,7 @@ export const AnalyticsHealthCard = ({
         <IconButton
           aria-label="Perbarui Insight Kasin.ID"
           size="small"
-          disabled={isRefreshing}
+          disabled={isRefreshing || !canRefresh}
           onClick={onRefresh}
           sx={styles.refreshIconBtn}
         >

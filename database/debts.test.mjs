@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { Pool } from "pg";
@@ -75,19 +75,12 @@ test("Debt payments are atomic, isolated, and realized in the selected household
   try {
     await admin.query(`CREATE SCHEMA ${schema}`);
     schemaCreated = true;
-    for (const file of [
-      "0001_initial_schema.sql",
-      "0002_period_integrity.sql",
-      "0003_account_badge_color.sql",
-      "0004_debt_payment_period.sql",
-      "0005_debt_categories.sql",
-      "0006_monthly_budget_total_limit.sql",
-      "0008_notification_center.sql",
-      "0009_debt_paid_through_period.sql",
-      "0010_debt_first_due_month.sql",
-    ]) {
+    for (const file of (await readdir("database/migrations"))
+      .filter((name) => name.endsWith(".sql"))
+      .sort()) {
       await pool.query(await readFile(`database/migrations/${file}`, "utf8"));
     }
+
     const now = new Date("2026-12-20T04:00:00Z");
     const owner = await provisionGoogleAccount(pool, {
       subject: "debt-owner",
@@ -99,9 +92,10 @@ test("Debt payments are atomic, isolated, and realized in the selected household
       email: "debt-other@example.test",
       fullname: "Other",
     });
-    await pool.query("UPDATE households SET cutoff_day = 25 WHERE id = $1", [
-      owner.householdId,
-    ]);
+    await pool.query(
+      "UPDATE households SET cutoff_day = 25, debt_cycle_day = 25 WHERE id = $1",
+      [owner.householdId],
+    );
     const accountPayload = {
       kind: "bank",
       name: "QA Bank",

@@ -8,6 +8,7 @@ import {
 } from "date-fns";
 import { id } from "date-fns/locale/id";
 import { env } from "@/constants/env";
+import type { DebtItem } from "@/types/domain";
 
 export const MONTH_SHORT_NAMES = [
   "Jan",
@@ -303,4 +304,54 @@ export const getDebtStartMonthOptions = (
     return [{ label: formatFullMonthYear(parsed), value: trimmed }, ...options];
   }
   return options;
+};
+
+export const buildIsoDateFromMonthKey = (
+  monthKey: string,
+  dueDay: number,
+): string | null => {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(monthKey.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const clampedDay = Math.min(Math.max(Math.trunc(dueDay), 1), lastDay);
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
+};
+
+export const formatIsoDateDisplay = (isoDate?: string): string | null => {
+  if (!isoDate) return null;
+  const match = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.exec(
+    isoDate.trim(),
+  );
+  if (!match) return null;
+  const year = match[1];
+  const monthIndex = Number(match[2]) - 1;
+  const day = match[3];
+  const monthName = MONTH_SHORT_NAMES[monthIndex];
+  if (!monthName) return null;
+  return `${day} ${monthName} ${year}`;
+};
+
+export const formatDebtDueDate = (
+  debt: Pick<
+    DebtItem,
+    "dueDate" | "dueDay" | "firstDueMonth" | "paymentCycles"
+  >,
+  fallbackNow: Date = getReferenceNow(),
+): string | null => {
+  const cycleDueDate =
+    debt.paymentCycles?.find((cycle) => !cycle.paid)?.dueDate ??
+    debt.paymentCycles?.[debt.paymentCycles.length - 1]?.dueDate;
+  const resolvedIso =
+    debt.dueDate ??
+    cycleDueDate ??
+    (debt.firstDueMonth
+      ? buildIsoDateFromMonthKey(debt.firstDueMonth, debt.dueDay)
+      : null) ??
+    buildIsoDateFromMonthKey(
+      getDefaultFirstDueMonth(debt.dueDay, fallbackNow),
+      debt.dueDay,
+    );
+  return formatIsoDateDisplay(resolvedIso ?? undefined);
 };

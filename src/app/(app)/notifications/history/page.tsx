@@ -1,6 +1,6 @@
 // #region IMPORT
 import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
+import { NotificationHistorySkeleton } from "@/components/organisms/notifications/NotificationHistorySkeleton";
 import { NotificationHistoryView } from "@/components/organisms/notifications/NotificationHistoryView";
 // #endregion
 
@@ -10,9 +10,7 @@ import { NotificationHistoryView } from "@/components/organisms/notifications/No
 // #region MAIN RENDER
 export default function NotificationHistoryPage() {
   return (
-    <Suspense
-      fallback={<LoadingSpinner label="Menyiapkan riwayat notifikasi..." />}
-    >
+    <Suspense fallback={<NotificationHistorySkeleton includeChrome />}>
       <NotificationHistoryView />
     </Suspense>
   );

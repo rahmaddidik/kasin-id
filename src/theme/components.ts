@@ -187,6 +187,12 @@ export const components: AppComponents = {
         "&.Mui-error .MuiOutlinedInput-notchedOutline": {
           borderColor: theme.palette.error.main,
         },
+        "&.Mui-disabled": {
+          backgroundColor: theme.palette.action.disabledBackground,
+          "& .MuiOutlinedInput-notchedOutline": {
+            borderColor: theme.palette.divider,
+          },
+        },
         "&.MuiInputBase-multiline": {
           padding: theme.spacing(2.5, 0),
         },
@@ -213,6 +219,10 @@ export const components: AppComponents = {
           color: theme.palette.text.disabled,
           fontWeight: 400,
           opacity: 1,
+        },
+        "&.Mui-disabled": {
+          color: theme.palette.text.secondary,
+          WebkitTextFillColor: theme.palette.text.secondary,
         },
       }),
       adornedStart: ({ theme }) => ({
@@ -257,6 +267,9 @@ export const components: AppComponents = {
         ...theme.typography.caption,
         marginInline: 0,
         marginTop: 2,
+        "&.Mui-disabled": {
+          color: theme.palette.text.secondary,
+        },
       }),
     },
   },
@@ -279,6 +292,10 @@ export const components: AppComponents = {
           height: sizeTokens.controlHeightMedium,
           paddingLeft: theme.spacing(2.5),
           paddingRight: theme.spacing(7),
+        },
+        "&.Mui-disabled": {
+          color: theme.palette.text.secondary,
+          WebkitTextFillColor: theme.palette.text.secondary,
         },
       }),
       icon: ({ theme }) => ({
@@ -304,6 +321,10 @@ export const components: AppComponents = {
           height: sizeTokens.controlHeightMedium,
           paddingLeft: theme.spacing(2.5),
           paddingRight: theme.spacing(7),
+        },
+        "&.Mui-disabled": {
+          color: theme.palette.text.secondary,
+          WebkitTextFillColor: theme.palette.text.secondary,
         },
       }),
       icon: ({ theme }) => ({
@@ -410,6 +431,32 @@ export const components: AppComponents = {
   },
   MuiCircularProgress: {
     defaultProps: { thickness: 4 },
+  },
+  MuiSkeleton: {
+    defaultProps: {
+      animation: "wave",
+    },
+    styleOverrides: {
+      root: ({ theme }) => ({
+        backgroundColor: theme.palette.grey[200],
+        "&::after": {
+          background:
+            "linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent)",
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          animation: "none",
+          "&::after": {
+            animation: "none",
+          },
+        },
+      }),
+      rounded: {
+        borderRadius: radiusTokens.md,
+      },
+      rectangular: {
+        borderRadius: radiusTokens.sm,
+      },
+    },
   },
   MuiAlert: {
     styleOverrides: {

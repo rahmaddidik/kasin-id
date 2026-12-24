@@ -93,6 +93,7 @@ export interface DebtItem {
   totalTenor: number;
   remainingPrincipal: number;
   dueDay: number;
+  dueDate?: string;
   dueLabel: string;
   defaultAccountId: string;
   autoSyncBudget: boolean;
@@ -340,6 +341,8 @@ export type AnalyticsChartMode = "cashflow" | "income_expense";
 
 export interface AnalyticsPoint {
   label: string;
+  dateRange?: string;
+  baselineDateRange?: string;
   current: number | null;
   baseline: number | null;
   income: number;

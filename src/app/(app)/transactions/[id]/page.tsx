@@ -1,6 +1,6 @@
 // #region IMPORT
 import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
+import { TransactionDetailSkeleton } from "@/components/organisms/transactions/TransactionDetailSkeleton";
 import { TransactionDetailView } from "@/components/organisms/transactions/TransactionDetailView";
 // #endregion
 
@@ -21,14 +21,7 @@ const TransactionDetailLoader = async ({
 };
 
 const TransactionDetailPage = ({ params }: TransactionDetailPageProps) => (
-  <Suspense
-    fallback={
-      <LoadingSpinner
-        label="Memuat detail transaksi..."
-        subtitle="Sebentar ya, sedang mengambil rincian struk"
-      />
-    }
-  >
+  <Suspense fallback={<TransactionDetailSkeleton includeChrome />}>
     <TransactionDetailLoader params={params} />
   </Suspense>
 );

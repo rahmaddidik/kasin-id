@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import { queryHouseholdMonthlyBudget } from "@/lib/budgetsLedger";
-import { resolveHouseholdPeriod } from "@/lib/householdPeriods";
+import { resolvePaydayPeriod } from "@/lib/householdPeriods";
 import type { DashboardInsightFacts } from "@/types/dashboardInsight";
 import type { CategoryGroupKey, PeriodScope } from "@/types/domain";
 import {
@@ -34,14 +34,10 @@ export async function readDashboardInsightFacts(
   period: PeriodScope,
   now: Date,
 ) {
-  const monthly = await resolveHouseholdPeriod(client, householdId, now);
+  const monthly = await resolvePaydayPeriod(client, householdId, now);
   const previous =
     period === "month"
-      ? await resolveHouseholdPeriod(
-          client,
-          householdId,
-          new Date(monthly.startsAt.getTime() - 1),
-        )
+      ? await resolvePaydayPeriod(client, householdId, now, 1)
       : monthly;
   const {
     rows: [window],

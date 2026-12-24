@@ -32,6 +32,7 @@ export interface FormSelectFieldProps<T extends FieldValues> {
   size?: "small" | "medium";
   native?: boolean;
   disabled?: boolean;
+  helperText?: string;
   onValueChange?: (value: string) => void;
 }
 
@@ -55,6 +56,7 @@ export const FormSelectField = <T extends FieldValues>({
   size = "medium",
   native = false,
   disabled = false,
+  helperText,
   onValueChange,
 }: FormSelectFieldProps<T>) => {
   const { control } = useFormContext<T>();
@@ -80,7 +82,7 @@ export const FormSelectField = <T extends FieldValues>({
             label={staticLabel || hideLabel ? undefined : label}
             required={staticLabel || hideLabel ? false : required}
             error={Boolean(fieldState.error)}
-            helperText={fieldState.error?.message}
+            helperText={fieldState.error?.message ?? helperText}
             slotProps={{
               select: {
                 native,

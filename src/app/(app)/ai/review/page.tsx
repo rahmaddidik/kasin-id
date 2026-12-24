@@ -1,6 +1,6 @@
 // #region IMPORT
 import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
+import { AiReviewSkeleton } from "@/components/organisms/ai/AiReviewSkeleton";
 import { AiReviewView } from "@/components/organisms/ai/AiReviewView";
 
 // #endregion
@@ -10,14 +10,7 @@ import { AiReviewView } from "@/components/organisms/ai/AiReviewView";
 
 // #region MAIN RENDER
 const AiReviewPage = () => (
-  <Suspense
-    fallback={
-      <LoadingSpinner
-        label="Menyiapkan ulasan AI..."
-        subtitle="Menyusun draf transaksi hasil baca Kasin.ID"
-      />
-    }
-  >
+  <Suspense fallback={<AiReviewSkeleton includeChrome />}>
     <AiReviewView />
   </Suspense>
 );

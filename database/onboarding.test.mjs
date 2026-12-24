@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { Pool } from "pg";
@@ -78,33 +78,12 @@ test("onboarding resumes a saved draft and rejects stale or unauthorized updates
   try {
     await admin.query(`CREATE SCHEMA "${schema}"`);
     schemaCreated = true;
-    await pool.query(
-      await readFile(
-        new URL("./migrations/0001_initial_schema.sql", import.meta.url),
-        "utf8",
-      ),
-    );
-    await pool.query(
-      await readFile(
-        new URL("./migrations/0004_debt_payment_period.sql", import.meta.url),
-        "utf8",
-      ),
-    );
-    await pool.query(
-      await readFile(
-        new URL(
-          "./migrations/0006_monthly_budget_total_limit.sql",
-          import.meta.url,
-        ),
-        "utf8",
-      ),
-    );
-    await pool.query(
-      await readFile(
-        new URL("./migrations/0010_debt_first_due_month.sql", import.meta.url),
-        "utf8",
-      ),
-    );
+    for (const file of (await readdir("database/migrations"))
+      .filter((name) => name.endsWith(".sql"))
+      .sort()) {
+      await pool.query(await readFile(`database/migrations/${file}`, "utf8"));
+    }
+
     const owner = await provisionGoogleAccount(pool, {
       subject: "onboarding-owner",
       fullname: "Owner",

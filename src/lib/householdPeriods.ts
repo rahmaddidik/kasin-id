@@ -1,12 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { LedgerError } from "@/lib/ledgerErrors";
-import {
-  addDays,
-  formatDisplayDate,
-  formatFullMonthYear,
-  formatShortMonthYear,
-} from "@/utils/dateFormat";
 
 export interface HouseholdPeriodBounds {
   periodId: string | null;
@@ -33,13 +27,14 @@ export async function resolveHouseholdPeriod(
     rows: [row],
   } = await client.query<PeriodResolutionRow>(
     `WITH house AS (
-       SELECT id, timezone, cutoff_day
+       SELECT id, timezone, debt_cycle_day AS cutoff_day
        FROM households
        WHERE id = $1
      ), existing AS (
        SELECT p.id, p.starts_at, p.ends_at
        FROM household_periods p
-       WHERE p.household_id = $1 AND p.starts_at <= $2::timestamptz AND p.ends_at > $2::timestamptz
+       WHERE p.household_id = $1 AND p.payday_cutoff_day IS NULL
+         AND p.starts_at <= $2::timestamptz AND p.ends_at > $2::timestamptz
        LIMIT 1
      ), local_month AS (
        SELECT h.timezone, h.cutoff_day,
@@ -54,11 +49,13 @@ export async function resolveHouseholdPeriod(
      ), computed AS (
        SELECT greatest(
                 max(boundary) FILTER (WHERE boundary <= $2::timestamptz),
-                (SELECT max(ends_at) FROM household_periods WHERE household_id = $1 AND ends_at <= $2::timestamptz)
+                (SELECT max(ends_at) FROM household_periods WHERE household_id = $1
+                   AND payday_cutoff_day IS NULL AND ends_at <= $2::timestamptz)
               ) AS starts_at,
               least(
                 min(boundary) FILTER (WHERE boundary > $2::timestamptz),
-                (SELECT min(starts_at) FROM household_periods WHERE household_id = $1 AND starts_at > $2::timestamptz)
+                (SELECT min(starts_at) FROM household_periods WHERE household_id = $1
+                   AND payday_cutoff_day IS NULL AND starts_at > $2::timestamptz)
               ) AS ends_at
        FROM cutoffs
      )
@@ -95,59 +92,124 @@ export async function ensureHouseholdPeriod(
     householdId,
   ]);
   const resolved = await resolveHouseholdPeriod(client, householdId, now);
+  return ensurePeriodRow(client, householdId, resolved, null);
+}
+
+export async function resolvePaydayPeriod(
+  client: Pool | PoolClient,
+  householdId: string,
+  now: Date,
+  monthsBack = 0,
+): Promise<HouseholdPeriodBounds> {
+  const {
+    rows: [row],
+  } = await client.query<PeriodResolutionRow>(
+    `SELECT p.id AS period_id, b.starts_at, b.ends_at, h.timezone, h.cutoff_day
+     FROM households h
+     CROSS JOIN LATERAL household_payday_bounds($2, h.timezone, h.cutoff_day, $3) b
+     LEFT JOIN household_periods p ON p.household_id = h.id
+       AND p.payday_cutoff_day = h.cutoff_day AND p.starts_at = b.starts_at
+     WHERE h.id = $1`,
+    [householdId, now, monthsBack],
+  );
+  if (!row) throw new LedgerError(404, "Buku kas tidak ditemukan.");
+  return {
+    periodId: row.period_id,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    timezone: row.timezone,
+    cutoffDay: row.cutoff_day,
+  };
+}
+
+export async function ensurePaydayPeriod(
+  client: PoolClient,
+  householdId: string,
+  now: Date,
+) {
+  await client.query(`SELECT id FROM households WHERE id = $1 FOR UPDATE`, [
+    householdId,
+  ]);
+  const resolved = await resolvePaydayPeriod(client, householdId, now);
+  return ensurePeriodRow(client, householdId, resolved, resolved.cutoffDay);
+}
+
+async function ensurePeriodRow(
+  client: PoolClient,
+  householdId: string,
+  resolved: HouseholdPeriodBounds,
+  paydayCutoffDay: number | null,
+): Promise<HouseholdPeriodBounds & { periodId: string }> {
   if (resolved.periodId) {
     return { ...resolved, periodId: resolved.periodId };
   }
 
   const periodId = randomUUID();
   await client.query(
-    `INSERT INTO household_periods (id, household_id, starts_at, ends_at, timezone)
-     VALUES ($1, $2, $3, $4, $5)`,
+    `INSERT INTO household_periods (id, household_id, starts_at, ends_at, timezone, payday_cutoff_day)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
     [
       periodId,
       householdId,
       resolved.startsAt,
       resolved.endsAt,
       resolved.timezone,
+      paydayCutoffDay,
     ],
   );
   return { ...resolved, periodId };
 }
 
-const getWibDay = (date: Date): number => {
-  const shifted = new Date(date.getTime() + 7 * 60 * 60 * 1000);
-  return shifted.getUTCDate();
-};
+function isCalendarMonth(startsAt: Date, endsAt: Date, timezone: string) {
+  const formatter = new Intl.DateTimeFormat("id-ID", {
+    timeZone: timezone,
+    day: "numeric",
+  });
+  return formatter.format(startsAt) === "1" && formatter.format(endsAt) === "1";
+}
 
 export function formatHouseholdPeriodLabel(
   startsAt: Date,
   endsAt: Date,
+  timezone = "Asia/Jakarta",
 ): string {
-  if (getWibDay(startsAt) === 1 && getWibDay(endsAt) === 1) {
-    return formatFullMonthYear(startsAt);
+  if (isCalendarMonth(startsAt, endsAt, timezone)) {
+    return new Intl.DateTimeFormat("id-ID", {
+      timeZone: timezone,
+      month: "long",
+      year: "numeric",
+    }).format(startsAt);
   }
-  const inclusiveEnd = addDays(endsAt, -1);
-  const startLabel = formatDisplayDate(startsAt).replace(/\s\d{4}$/, "");
-  return `${startLabel} – ${formatDisplayDate(inclusiveEnd)}`;
+  const formatter = new Intl.DateTimeFormat("id-ID", {
+    timeZone: timezone,
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  const inclusiveEnd = new Date(endsAt.getTime() - 1);
+  const startLabel = formatter.format(startsAt).replace(/\s\d{4}$/, "");
+  return `${startLabel} – ${formatter.format(inclusiveEnd)}`;
 }
 
 export function formatHouseholdPeriodTitle(
   startsAt: Date,
   endsAt: Date,
+  timezone?: string,
 ): string {
-  if (getWibDay(startsAt) === 1 && getWibDay(endsAt) === 1) {
-    return formatFullMonthYear(startsAt);
-  }
-  return formatHouseholdPeriodLabel(startsAt, endsAt);
+  return formatHouseholdPeriodLabel(startsAt, endsAt, timezone);
 }
 
 export function formatHouseholdShortLegend(
   startsAt: Date,
   endsAt: Date,
+  timezone = "Asia/Jakarta",
 ): string {
-  if (getWibDay(startsAt) === 1 && getWibDay(endsAt) === 1) {
-    return formatShortMonthYear(startsAt);
-  }
-  const inclusiveEnd = addDays(endsAt, -1);
-  return formatShortMonthYear(inclusiveEnd);
+  const inclusiveEnd = new Date(endsAt.getTime() - 1);
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: timezone,
+    month: "short",
+    year: "numeric",
+  }).format(
+    isCalendarMonth(startsAt, endsAt, timezone) ? startsAt : inclusiveEnd,
+  );
 }

@@ -28,13 +28,18 @@ export const ManualTransferSubPanel = ({
 }: ManualTransferSubPanelProps) => {
   const { close } = useOverlayRoute();
   const [step, setStep] = useState<TransferStep>("form");
+  const [autoFocusAmount, setAutoFocusAmount] = useState(true);
 
   return (
     <TransferAssetForm
       accounts={accounts}
       step={step}
-      onStepChange={setStep}
+      onStepChange={(nextStep) => {
+        setAutoFocusAmount(false);
+        setStep(nextStep);
+      }}
       variant="quick-input"
+      autoFocusAmount={autoFocusAmount}
       showDateField
       defaultAmount={1_500_000}
       defaultNote="Top up reksa dana rutin"

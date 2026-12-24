@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/molecules/PageHeader";
 import { SearchInput } from "@/components/molecules/SearchInput";
 import { TransactionRow } from "@/components/molecules/TransactionRow";
 import { TransactionFilterSheet } from "@/components/organisms/transactions/TransactionFilterSheet";
+import { TransactionsSkeleton } from "@/components/organisms/transactions/TransactionsSkeleton";
 import { CATEGORY_GROUP_KEYS, CATEGORY_GROUPS } from "@/constants/categories";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
 import { useHouseholdSettingsQuery } from "@/hooks/queries/useSettings";
@@ -141,6 +142,7 @@ export const TransactionsView = () => {
 
       <LoadingContentGate
         isLoading={isLoading && !data}
+        skeleton={<TransactionsSkeleton />}
         compact
         label="Memuat riwayat transaksi..."
         subtitle="Mengambil catatan pemasukan & pengeluaran keluarga"

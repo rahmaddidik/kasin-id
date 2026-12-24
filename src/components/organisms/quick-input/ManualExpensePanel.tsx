@@ -146,6 +146,7 @@ export const ManualExpensePanel = ({
           tone="pinkOutline"
           size="hero"
           showEditIcon
+          autoFocus
         />
 
         <Box sx={styles.sectionBlock}>

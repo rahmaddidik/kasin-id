@@ -1,6 +1,6 @@
 // #region IMPORT
 import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
+import { BudgetMonthlySkeleton } from "@/components/organisms/budget/BudgetMonthlySkeleton";
 import { BudgetView } from "@/components/organisms/budget/BudgetView";
 
 // #endregion
@@ -10,14 +10,7 @@ import { BudgetView } from "@/components/organisms/budget/BudgetView";
 
 // #region MAIN RENDER
 const BudgetPage = () => (
-  <Suspense
-    fallback={
-      <LoadingSpinner
-        label="Menyiapkan budget keluarga..."
-        subtitle="Menyinkronkan alokasi bulanan & target planner"
-      />
-    }
-  >
+  <Suspense fallback={<BudgetMonthlySkeleton includeChrome />}>
     <BudgetView />
   </Suspense>
 );

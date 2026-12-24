@@ -13,6 +13,7 @@ import { HeroSummaryCard } from "@/components/molecules/HeroSummaryCard";
 import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
 import { SectionHeader } from "@/components/molecules/SectionHeader";
 import { SummaryMetric } from "@/components/molecules/SummaryMetric";
+import { DebtDashboardSkeleton } from "@/components/organisms/assets/DebtDashboardSkeleton";
 import { DebtFormSheet } from "@/components/organisms/assets/DebtFormSheet";
 import { PayDebtSheet } from "@/components/organisms/assets/PayDebtSheet";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
@@ -20,6 +21,7 @@ import { useDebtOverviewQuery } from "@/hooks/queries/useDebts";
 import { useHouseholdSettingsQuery } from "@/hooks/queries/useSettings";
 import { useOverlayRoute } from "@/hooks/useOverlayRoute";
 import { radiusTokens } from "@/theme";
+import { formatDebtDueDate } from "@/utils/dateFormat";
 import { formatRupiah } from "@/utils/formatCurrency";
 import { generateSxStyle } from "@/utils/generateSxStyle";
 import { isUnavailableQueryData } from "@/utils/queryError";
@@ -42,6 +44,7 @@ export const DebtDashboardPanel = () => {
     <Box sx={styles.root}>
       <LoadingContentGate
         isLoading={isLoading && !data}
+        skeleton={<DebtDashboardSkeleton />}
         compact
         label="Menyiapkan data cicilan..."
         subtitle="Menghitung sisa hutang, tenor, dan rasio DTI"
@@ -128,13 +131,18 @@ export const DebtDashboardPanel = () => {
                     debt.totalTenor > 0
                       ? Math.round((debt.paidTenor / debt.totalTenor) * 100)
                       : 0;
+                  const isPaidOff =
+                    debt.paidTenor >= debt.totalTenor ||
+                    debt.remainingPrincipal <= 0;
+                  const dueDateDisplay = isPaidOff
+                    ? null
+                    : formatDebtDueDate(debt);
 
                   return (
                     <Card key={debt.id} sx={styles.debtCard}>
                       <CardActionArea
                         disabled={
-                          debt.paidTenor >= debt.totalTenor ||
-                          debt.remainingPrincipal <= 0 ||
+                          isPaidOff ||
                           (debt.paymentCycles?.every((cycle) => cycle.paid) ??
                             false)
                         }
@@ -166,8 +174,7 @@ export const DebtDashboardPanel = () => {
                         </Box>
                         <Box sx={styles.debtBottom}>
                           <Typography variant="caption" color="text.secondary">
-                            {debt.paidTenor >= debt.totalTenor ||
-                            debt.remainingPrincipal <= 0
+                            {isPaidOff
                               ? "Lunas"
                               : `Tenor ${debt.paidTenor}/${debt.totalTenor} bln (${pct}%)`}
                           </Typography>
@@ -180,7 +187,14 @@ export const DebtDashboardPanel = () => {
                           </Typography>
                         </Box>
                       </CardActionArea>
-                      <CardActions sx={styles.debtActions}>
+                      <CardActions disableSpacing sx={styles.debtActions}>
+                        {dueDateDisplay ? (
+                          <Typography variant="caption" color="text.secondary">
+                            Jatuh Tempo: {dueDateDisplay}
+                          </Typography>
+                        ) : (
+                          <Box />
+                        )}
                         <Button
                           size="small"
                           variant="text"
@@ -265,7 +279,13 @@ const styles = generateSxStyle({
     flexDirection: "column",
     gap: 2,
   },
-  debtActions: { justifyContent: "flex-end", px: 3, pt: 0 },
+  debtActions: {
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 2,
+    px: 3,
+    pt: 0,
+  },
   debtCard: {
     borderRadius: `${radiusTokens.lg}px`,
   },

@@ -1,6 +1,6 @@
 // #region IMPORT
 import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
+import { DashboardSkeleton } from "@/components/organisms/dashboard/DashboardSkeleton";
 import { DashboardView } from "@/components/organisms/dashboard/DashboardView";
 // #endregion
 
@@ -12,14 +12,7 @@ export const instant = false;
 
 export default function HomePage() {
   return (
-    <Suspense
-      fallback={
-        <LoadingSpinner
-          label="Menyiapkan ringkasan..."
-          subtitle="Memuat cashflow, kategori, dan transaksi terbaru"
-        />
-      }
-    >
+    <Suspense fallback={<DashboardSkeleton includeChrome />}>
       <DashboardView />
     </Suspense>
   );

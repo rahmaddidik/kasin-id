@@ -3,10 +3,11 @@ import type { Pool, PoolClient } from "pg";
 import { CATEGORY_GROUP_KEYS, CATEGORY_GROUPS } from "@/constants/categories";
 import { isPeriodBeforeFirstDue } from "@/lib/debtCycles";
 import {
-  ensureHouseholdPeriod,
+  ensurePaydayPeriod,
   formatHouseholdPeriodLabel,
   type HouseholdPeriodBounds,
   resolveHouseholdPeriod,
+  resolvePaydayPeriod,
 } from "@/lib/householdPeriods";
 import { LedgerError } from "@/lib/ledgerErrors";
 import type { BudgetConfigureFormData } from "@/schemas/budget.schema";
@@ -79,7 +80,8 @@ export async function queryHouseholdMonthlyBudget(
   periodBounds?: HouseholdPeriodBounds,
 ): Promise<BudgetMonthlyResponse> {
   const period =
-    periodBounds ?? (await resolveHouseholdPeriod(client, householdId, now));
+    periodBounds ?? (await resolvePaydayPeriod(client, householdId, now));
+  const debtPeriod = await resolveHouseholdPeriod(client, householdId, now);
 
   const limitRows = period.periodId
     ? (
@@ -102,7 +104,7 @@ export async function queryHouseholdMonthlyBudget(
   const automaticDebtLimit = await readAutomaticDebtLimit(
     client,
     householdId,
-    period,
+    debtPeriod,
     now,
   );
 
@@ -113,7 +115,7 @@ export async function queryHouseholdMonthlyBudget(
      WHERE t.household_id = $1 AND t.occurred_at <= $4::timestamptz
        AND (p.budget_period_id = $5 OR (p.budget_period_id IS NULL
          AND t.occurred_at >= $2::timestamptz AND t.occurred_at < $3::timestamptz))`,
-    [householdId, period.startsAt, period.endsAt, now, period.periodId],
+    [householdId, period.startsAt, period.endsAt, now, debtPeriod.periodId],
   );
 
   const txIncome = txRows
@@ -197,7 +199,11 @@ export async function queryHouseholdMonthlyBudget(
   );
 
   return {
-    periodLabel: formatHouseholdPeriodLabel(period.startsAt, period.endsAt),
+    periodLabel: formatHouseholdPeriodLabel(
+      period.startsAt,
+      period.endsAt,
+      period.timezone,
+    ),
     totalRealized,
     totalLimit,
     realizedPercent,
@@ -218,12 +224,13 @@ export async function configureHouseholdMonthlyBudget(
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const period = await ensureHouseholdPeriod(client, householdId, now);
+    const period = await ensurePaydayPeriod(client, householdId, now);
+    const debtPeriod = await resolveHouseholdPeriod(client, householdId, now);
 
     const automaticDebtLimit = await readAutomaticDebtLimit(
       client,
       householdId,
-      period,
+      debtPeriod,
       now,
     );
     if (payload.cicilan < automaticDebtLimit) {

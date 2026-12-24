@@ -143,9 +143,13 @@ export function mapDebt(
     (payment) =>
       payment.debt_id === row.id && matchesCycle(payment, periods[0]),
   );
-  const fallbackDueLabel = row.first_due_month
-    ? formatDueLabel(dueDateFromMonthKey(row.first_due_month, row.due_day))
-    : formatDueLabel(dueDate(periods[1], row.due_day));
+  const fallbackDueDate = row.first_due_month
+    ? dueDateFromMonthKey(row.first_due_month, row.due_day)
+    : dueDate(periods[1], row.due_day);
+  const fallbackDueDateIso = fallbackDueDate.toISOString().slice(0, 10);
+  const fallbackDueLabel = formatDueLabel(fallbackDueDate);
+  const activeCycle =
+    cycles.find((cycle) => !cycle.paid) ?? cycles[cycles.length - 1];
   return {
     id: row.id,
     name: row.name,
@@ -155,6 +159,7 @@ export function mapDebt(
     totalTenor: row.total_tenor,
     remainingPrincipal: Number(row.remaining_principal),
     dueDay: row.due_day,
+    dueDate: activeCycle?.dueDate ?? fallbackDueDateIso,
     defaultAccountId: row.default_account_id ?? "",
     autoSyncBudget: row.auto_sync_budget,
     paymentCycles: cycles,
@@ -163,10 +168,7 @@ export function mapDebt(
     currentPeriodPaidByPayment,
     firstDueMonth: row.first_due_month ?? undefined,
     currentPeriodBeforeStart,
-    dueLabel:
-      cycles.find((cycle) => !cycle.paid)?.dueLabel ??
-      cycles[cycles.length - 1]?.dueLabel ??
-      fallbackDueLabel,
+    dueLabel: activeCycle?.dueLabel ?? fallbackDueLabel,
   };
 }
 

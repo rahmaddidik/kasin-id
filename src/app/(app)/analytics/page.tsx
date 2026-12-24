@@ -1,6 +1,6 @@
 // #region IMPORT
 import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
+import { AnalyticsSkeleton } from "@/components/organisms/analytics/AnalyticsSkeleton";
 import { AnalyticsView } from "@/components/organisms/analytics/AnalyticsView";
 
 // #endregion
@@ -10,14 +10,7 @@ import { AnalyticsView } from "@/components/organisms/analytics/AnalyticsView";
 
 // #region MAIN RENDER
 const AnalyticsPage = () => (
-  <Suspense
-    fallback={
-      <LoadingSpinner
-        label="Menyiapkan laporan cashflow..."
-        subtitle="Menghitung tren keuangan dan insight Kasin.ID"
-      />
-    }
-  >
+  <Suspense fallback={<AnalyticsSkeleton includeChrome />}>
     <AnalyticsView />
   </Suspense>
 );

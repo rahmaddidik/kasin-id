@@ -133,6 +133,7 @@ export const ManualIncomePanel = ({
           tone="greenOutline"
           size="hero"
           showEditIcon
+          autoFocus
         />
 
         <Box sx={styles.sectionBlock}>

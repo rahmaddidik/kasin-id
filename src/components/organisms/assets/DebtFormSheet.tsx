@@ -329,16 +329,14 @@ export const DebtFormSheet = ({
 
               {editingDebt?.hasPayments ? (
                 editingDebt.firstDueMonth ? (
-                  <Box>
-                    <Typography variant="labelMedium" color="text.secondary">
-                      Bulan mulai tagihan
-                    </Typography>
-                    <Typography variant="body1Semibold">
-                      {firstDueMonthOptions.find(
-                        (option) => option.value === editingDebt.firstDueMonth,
-                      )?.label ?? editingDebt.firstDueMonth}
-                    </Typography>
-                  </Box>
+                  <FormSelectField<DebtFormData>
+                    name="firstDueMonth"
+                    label="Bulan mulai tagihan"
+                    options={firstDueMonthOptions}
+                    size="small"
+                    disabled
+                    helperText="Terkunci karena cicilan ini sudah memiliki pembayaran tercatat."
+                  />
                 ) : null
               ) : (
                 <FormSelectField<DebtFormData>
@@ -350,23 +348,18 @@ export const DebtFormSheet = ({
                 />
               )}
 
-              {editingDebt?.hasPayments ? (
-                <Box>
-                  <Typography variant="labelMedium" color="text.secondary">
-                    Tenor sudah terbayar (bulan)
-                  </Typography>
-                  <Typography variant="body1Semibold">
-                    {editingDebt.paidTenor}
-                  </Typography>
-                </Box>
-              ) : (
-                <FormTextField<DebtFormData>
-                  name="paidTenor"
-                  label="Tenor sudah terbayar (bulan)"
-                  type="number"
-                  size="small"
-                />
-              )}
+              <FormTextField<DebtFormData>
+                name="paidTenor"
+                label="Tenor sudah terbayar (bulan)"
+                type="number"
+                size="small"
+                disabled={Boolean(editingDebt?.hasPayments)}
+                helperText={
+                  editingDebt?.hasPayments
+                    ? "Terkunci karena cicilan ini sudah memiliki pembayaran tercatat."
+                    : undefined
+                }
+              />
 
               <FormSelectField<DebtFormData>
                 name="defaultAccountId"

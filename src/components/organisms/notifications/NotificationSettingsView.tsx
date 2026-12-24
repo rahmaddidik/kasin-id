@@ -11,6 +11,7 @@ import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { PreferenceSwitchRow } from "@/components/molecules/PreferenceSwitchRow";
 import { SectionHeader } from "@/components/molecules/SectionHeader";
+import { NotificationSettingsSkeleton } from "@/components/organisms/notifications/NotificationSettingsSkeleton";
 import {
   useNotificationSettingsQuery,
   useUpdateNotificationSettings,
@@ -43,6 +44,7 @@ export function NotificationSettingsView() {
       <PageHeader title="Pengaturan Notifikasi" showBack />
       <LoadingContentGate
         isLoading={isLoading && !data}
+        skeleton={<NotificationSettingsSkeleton />}
         label="Memuat preferensi..."
         compact
       >

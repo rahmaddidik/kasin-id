@@ -171,6 +171,12 @@ export const IncomeExpenseBarChart = ({
           />
 
           <Tooltip
+            labelFormatter={(label) => {
+              const range = barPoints.find(
+                (point) => point.label === label,
+              )?.dateRange;
+              return range ? `${label} (${range})` : label;
+            }}
             formatter={(value, name) => [
               typeof value === "number" ? formatRupiah(value, { masked }) : "-",
               name === "income" ? "Masuk" : "Keluar",

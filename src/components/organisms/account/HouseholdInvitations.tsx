@@ -12,8 +12,10 @@ import { Copy } from "lucide-react";
 import { FormProvider, useForm } from "react-hook-form";
 import { StatusPill } from "@/components/atoms/StatusPill";
 import { FormTextField } from "@/components/molecules/FormTextField";
+import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { SectionHeader } from "@/components/molecules/SectionHeader";
+import { HouseholdInvitationsSkeleton } from "@/components/organisms/account/HouseholdInvitationsSkeleton";
 import { DialogConfirm } from "@/components/organisms/DialogConfirm";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
 import {
@@ -131,98 +133,106 @@ export function HouseholdInvitations() {
             </FormProvider>
           </Card>
           <SectionHeader title="Riwayat undangan" />
-          {query.isError ? (
-            <Alert severity="error">Gagal memuat undangan.</Alert>
-          ) : query.isPending ? (
-            <Typography color="text.secondary">Memuat...</Typography>
-          ) : !query.data?.length ? (
-            <Typography color="text.secondary">Belum ada undangan.</Typography>
-          ) : (
-            <Card sx={styles.card}>
-              {query.data.map((invitation, index) => {
-                const expired = new Date(invitation.expiresAt) <= new Date();
-                const revoked = Boolean(invitation.revokedAt);
-                const active = !invitation.acceptedAt && !revoked && !expired;
-                const status = invitation.acceptedAt
-                  ? "Bergabung"
-                  : revoked
-                    ? "Dibatalkan"
-                    : expired
-                      ? "Kedaluwarsa"
-                      : invitation.deliveryStatus === "sent"
-                        ? "Terkirim"
-                        : invitation.deliveryStatus === "failed"
-                          ? "Gagal"
-                          : "Dalam antrean";
-                return (
-                  <Box key={invitation.id} sx={styles.row}>
-                    {index > 0 && <Divider />}
-                    <Typography variant="body2Semibold" sx={styles.email}>
-                      {invitation.email}
-                    </Typography>
-                    <Box sx={styles.actions}>
-                      <StatusPill
-                        label={status}
-                        tone={
-                          invitation.acceptedAt ||
-                          (!revoked && invitation.deliveryStatus === "sent")
-                            ? "success"
-                            : !revoked &&
-                                (expired ||
-                                  invitation.deliveryStatus === "failed")
-                              ? "warning"
-                              : "neutral"
-                        }
-                      />
-                      <Box sx={styles.actionButtons}>
-                        {active && invitation.inviteUrl && (
-                          <Button
-                            size="small"
-                            variant="text"
-                            startIcon={<Copy size={14} />}
-                            onClick={() =>
-                              void handleCopyLink(invitation.inviteUrl ?? "")
-                            }
-                          >
-                            Salin tautan
-                          </Button>
-                        )}
-                        {active && (
-                          <Button
-                            size="small"
-                            variant="text"
-                            color="error"
-                            disabled={revoke.isPending}
-                            onClick={() =>
-                              open({
-                                [OVERLAY_PARAM.modal]: MODAL_NAME.confirmDelete,
-                                [OVERLAY_PARAM.id]: invitation.id,
-                              })
-                            }
-                          >
-                            Cabut
-                          </Button>
-                        )}
-                        {!invitation.acceptedAt &&
-                          (revoked ||
-                            expired ||
-                            invitation.deliveryStatus === "failed") && (
+          <LoadingContentGate
+            isLoading={query.isPending && !query.data}
+            skeleton={<HouseholdInvitationsSkeleton />}
+            compact
+            label="Memuat undangan..."
+          >
+            {query.isError ? (
+              <Alert severity="error">Gagal memuat undangan.</Alert>
+            ) : !query.data?.length ? (
+              <Typography color="text.secondary">
+                Belum ada undangan.
+              </Typography>
+            ) : (
+              <Card sx={styles.card}>
+                {query.data.map((invitation, index) => {
+                  const expired = new Date(invitation.expiresAt) <= new Date();
+                  const revoked = Boolean(invitation.revokedAt);
+                  const active = !invitation.acceptedAt && !revoked && !expired;
+                  const status = invitation.acceptedAt
+                    ? "Bergabung"
+                    : revoked
+                      ? "Dibatalkan"
+                      : expired
+                        ? "Kedaluwarsa"
+                        : invitation.deliveryStatus === "sent"
+                          ? "Terkirim"
+                          : invitation.deliveryStatus === "failed"
+                            ? "Gagal"
+                            : "Dalam antrean";
+                  return (
+                    <Box key={invitation.id} sx={styles.row}>
+                      {index > 0 && <Divider />}
+                      <Typography variant="body2Semibold" sx={styles.email}>
+                        {invitation.email}
+                      </Typography>
+                      <Box sx={styles.actions}>
+                        <StatusPill
+                          label={status}
+                          tone={
+                            invitation.acceptedAt ||
+                            (!revoked && invitation.deliveryStatus === "sent")
+                              ? "success"
+                              : !revoked &&
+                                  (expired ||
+                                    invitation.deliveryStatus === "failed")
+                                ? "warning"
+                                : "neutral"
+                          }
+                        />
+                        <Box sx={styles.actionButtons}>
+                          {active && invitation.inviteUrl && (
                             <Button
                               size="small"
                               variant="text"
-                              disabled={queue.isPending}
-                              onClick={() => submit(invitation.email)}
+                              startIcon={<Copy size={14} />}
+                              onClick={() =>
+                                void handleCopyLink(invitation.inviteUrl ?? "")
+                              }
                             >
-                              Kirim ulang
+                              Salin tautan
                             </Button>
                           )}
+                          {active && (
+                            <Button
+                              size="small"
+                              variant="text"
+                              color="error"
+                              disabled={revoke.isPending}
+                              onClick={() =>
+                                open({
+                                  [OVERLAY_PARAM.modal]:
+                                    MODAL_NAME.confirmDelete,
+                                  [OVERLAY_PARAM.id]: invitation.id,
+                                })
+                              }
+                            >
+                              Cabut
+                            </Button>
+                          )}
+                          {!invitation.acceptedAt &&
+                            (revoked ||
+                              expired ||
+                              invitation.deliveryStatus === "failed") && (
+                              <Button
+                                size="small"
+                                variant="text"
+                                disabled={queue.isPending}
+                                onClick={() => submit(invitation.email)}
+                              >
+                                Kirim ulang
+                              </Button>
+                            )}
+                        </Box>
                       </Box>
                     </Box>
-                  </Box>
-                );
-              })}
-            </Card>
-          )}
+                  );
+                })}
+              </Card>
+            )}
+          </LoadingContentGate>
           <DialogConfirm
             open={
               modal === MODAL_NAME.confirmDelete && Boolean(selectedInvitation)

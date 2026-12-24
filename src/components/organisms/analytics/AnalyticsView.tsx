@@ -16,6 +16,7 @@ import { AnalyticsCategoryComparisonCard } from "@/components/organisms/analytic
 import { AnalyticsChartCard } from "@/components/organisms/analytics/AnalyticsChartCard";
 import { AnalyticsHealthCard } from "@/components/organisms/analytics/AnalyticsHealthCard";
 import { AnalyticsKpiGrid } from "@/components/organisms/analytics/AnalyticsKpiGrid";
+import { AnalyticsSkeleton } from "@/components/organisms/analytics/AnalyticsSkeleton";
 import { ExportReportSheet } from "@/components/organisms/analytics/ExportReportSheet";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
 import { useAiInsightsMutation } from "@/hooks/queries/useAi";
@@ -24,7 +25,11 @@ import { useHouseholdSettingsQuery } from "@/hooks/queries/useSettings";
 import { useOverlayRoute } from "@/hooks/useOverlayRoute";
 import { useSnackbar } from "@/hooks/useSnackbar";
 import { sizeTokens } from "@/theme/tokens";
-import type { AnalyticsChartMode, PeriodScope } from "@/types/domain";
+import type {
+  AnalyticsChartMode,
+  AnalyticsReportResponse,
+  PeriodScope,
+} from "@/types/domain";
 import { generateSxStyle } from "@/utils/generateSxStyle";
 import { isUnavailableQueryData } from "@/utils/queryError";
 
@@ -49,9 +54,10 @@ export const AnalyticsView = () => {
 
   const [offset, setOffset] = useState(0);
   const [chartMode, setChartMode] = useState<AnalyticsChartMode>("cashflow");
-  const [aiOverrideInsight, setAiOverrideInsight] = useState<string | null>(
-    null,
-  );
+  const [aiOverride, setAiOverride] = useState<{
+    report: AnalyticsReportResponse;
+    insight: string;
+  } | null>(null);
 
   const { data, isLoading, error, isError, isPlaceholderData } =
     useAnalyticsReportQuery(period, offset);
@@ -59,12 +65,12 @@ export const AnalyticsView = () => {
 
   const handleChangePeriod = (nextPeriod: PeriodScope) => {
     setOffset(0);
-    setAiOverrideInsight(null);
+    setAiOverride(null);
     replace({ period: nextPeriod });
   };
 
   const handleRefreshAiInsight = async () => {
-    if (!data) return;
+    if (!data || isError || isPlaceholderData) return;
     try {
       const surplusPercent =
         data.totalIncome > 0
@@ -79,7 +85,7 @@ export const AnalyticsView = () => {
         surplusPercent,
         topCategoryLabel,
       });
-      setAiOverrideInsight(response.insight);
+      setAiOverride({ report: data, insight: response.insight });
     } catch {
       showSnackbar("Gagal memperbarui insight AI", "error");
     }
@@ -106,6 +112,7 @@ export const AnalyticsView = () => {
 
       <LoadingContentGate
         isLoading={isLoading && !data}
+        skeleton={<AnalyticsSkeleton />}
         label="Menyiapkan laporan cashflow..."
         subtitle="Menghitung tren keuangan dan insight Kasin.ID"
       >
@@ -123,7 +130,7 @@ export const AnalyticsView = () => {
                   disabled={!data.canGoPrev}
                   onClick={() => {
                     setOffset((prev) => prev - 1);
-                    setAiOverrideInsight(null);
+                    setAiOverride(null);
                   }}
                 >
                   <ChevronLeft size={16} />
@@ -137,7 +144,7 @@ export const AnalyticsView = () => {
                   disabled={!data.canGoNext}
                   onClick={() => {
                     setOffset((prev) => Math.min(0, prev + 1));
-                    setAiOverrideInsight(null);
+                    setAiOverride(null);
                   }}
                 >
                   <ChevronRight size={16} />
@@ -173,8 +180,13 @@ export const AnalyticsView = () => {
               title={data.healthTitle}
               badgeLabel={data.healthBadgeLabel}
               badgePositive={data.healthBadgePositive}
-              description={aiOverrideInsight ?? data.healthDescription}
+              description={
+                !isPlaceholderData && aiOverride?.report === data
+                  ? aiOverride.insight
+                  : data.healthDescription
+              }
               isRefreshing={insightMutation.isPending}
+              canRefresh={!isError && !isPlaceholderData}
               onRefresh={() => void handleRefreshAiInsight()}
             />
 

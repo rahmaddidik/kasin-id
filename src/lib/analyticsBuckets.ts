@@ -1,4 +1,6 @@
+import type { PoolClient } from "pg";
 import { CATEGORY_GROUP_KEYS } from "@/constants/categories";
+import type { HouseholdPeriodBounds } from "@/lib/householdPeriods";
 import type { CategoryGroupKey, TransactionType } from "@/types/domain";
 import { addDays, MONTH_SHORT_NAMES } from "@/utils/dateFormat";
 
@@ -13,6 +15,7 @@ export interface TimeBucket {
   label: string;
   start: Date;
   end: Date;
+  dateRange?: string;
 }
 
 export interface WindowSpec {
@@ -39,15 +42,37 @@ export const makeWibMidnight = (
   day: number,
 ): Date => new Date(Date.UTC(year, month, day, 0, 0, 0) - WIB_OFFSET_MS);
 
-export const buildMonthBuckets = (start: Date, end: Date): TimeBucket[] => {
-  const totalMs = end.getTime() - start.getTime();
-  const labels = ["Minggu 1", "Minggu 2", "Minggu 3", "Minggu 4"];
-  return labels.map((label, index) => ({
-    label,
-    start: new Date(start.getTime() + Math.round((totalMs * index) / 4)),
-    end: new Date(start.getTime() + Math.round((totalMs * (index + 1)) / 4)),
+export async function buildMonthBuckets(
+  client: PoolClient,
+  { startsAt, endsAt, timezone }: HouseholdPeriodBounds,
+): Promise<TimeBucket[]> {
+  const { rows } = await client.query<{ start: Date; end: Date }>(
+    `WITH boundaries AS (
+       SELECT n, (($1::timestamptz AT TIME ZONE $3::text)
+                  + n * interval '7 days') AT TIME ZONE $3::text AS boundary
+       FROM generate_series(1, 3) AS weeks(n)
+     ), starts AS (
+       SELECT 0 AS n, $1::timestamptz AS boundary
+       UNION ALL
+       SELECT n, boundary FROM boundaries WHERE boundary < $2::timestamptz
+     )
+     SELECT boundary AS start, lead(boundary, 1, $2::timestamptz) OVER (ORDER BY n) AS "end"
+     FROM starts ORDER BY n`,
+    [startsAt, endsAt, timezone],
+  );
+  const formatter = new Intl.DateTimeFormat("id-ID", {
+    timeZone: timezone,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return rows.map(({ start, end }, index) => ({
+    label: `Minggu ${index + 1}`,
+    start,
+    end,
+    dateRange: formatter.formatRange(start, new Date(end.getTime() - 1)),
   }));
-};
+}
 
 export const buildDayBuckets = (start: Date): TimeBucket[] => {
   const hours = [0, 6, 12, 18, 24];

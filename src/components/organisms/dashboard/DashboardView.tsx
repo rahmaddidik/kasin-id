@@ -5,6 +5,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import IconButton from "@mui/material/IconButton";
+import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { Eye, EyeOff, Sparkles } from "lucide-react";
 import { useState } from "react";
@@ -19,6 +20,7 @@ import { PeriodSwitcher } from "@/components/molecules/PeriodSwitcher";
 import { SectionHeader } from "@/components/molecules/SectionHeader";
 import { SummaryMetric } from "@/components/molecules/SummaryMetric";
 import { TransactionRow } from "@/components/molecules/TransactionRow";
+import { DashboardSkeleton } from "@/components/organisms/dashboard/DashboardSkeleton";
 import { PATH } from "@/constants/paths";
 import { useDashboardQuery } from "@/hooks/queries/useDashboard";
 import { useDashboardInsight } from "@/hooks/queries/useDashboardInsight";
@@ -104,6 +106,7 @@ export const DashboardView = () => {
 
       <LoadingContentGate
         isLoading={isLoading && !data}
+        skeleton={<DashboardSkeleton />}
         label="Menyiapkan ringkasan..."
         subtitle="Memuat cashflow, kategori, dan transaksi terbaru"
       >
@@ -146,15 +149,17 @@ export const DashboardView = () => {
               icon={<Sparkles size={13} />}
               badgeLabel={insight?.engine === "gemini" ? "AI Saran" : "Saran"}
             >
-              <Typography variant="caption" color="inherit">
-                {insight
-                  ? masked
-                    ? insight.privateInsight
-                    : insight.insight
-                  : insightQuery.isError
-                    ? "Tinjau ringkasan cashflow untuk melihat kondisi keuanganmu."
-                    : "Menyiapkan saran cashflow..."}
-              </Typography>
+              {insight || insightQuery.isError ? (
+                <Typography variant="caption" color="inherit">
+                  {insight
+                    ? masked
+                      ? insight.privateInsight
+                      : insight.insight
+                    : "Tinjau ringkasan cashflow untuk melihat kondisi keuanganmu."}
+                </Typography>
+              ) : (
+                <Skeleton variant="text" width="88%" height={16} />
+              )}
             </AiCalloutBanner>
 
             <Box sx={styles.sectionBlock}>

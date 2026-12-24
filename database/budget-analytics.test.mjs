@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { Pool } from "pg";
@@ -35,7 +35,6 @@ const { createHouseholdAccount } = await import("../src/lib/assetsLedger.ts");
 const { configureHouseholdMonthlyBudget, readHouseholdMonthlyBudget } =
   await import("../src/lib/budgetsLedger.ts");
 const {
-  archiveHouseholdPlanner,
   createHouseholdPlanner,
   depositHouseholdPlanner,
   readHouseholdPlannerOverview,
@@ -52,7 +51,11 @@ const { filterReportTransactions } = await import(
   "../src/utils/exportReport.ts"
 );
 
-test("Budget, Planner, and Analytics share household_periods and transaction-backed opening-balance parity with Home", async () => {
+const { verifyPaydayMigration, verifyPaydayChange } = await import(
+  "./paydayAssertions.mjs"
+);
+
+test("Payday changes immediately in Budget, Analytics, and Home while Planner targets stay fixed", async () => {
   const url = new URL(
     process.env.DATABASE_URL ??
       `postgresql://rumta:${encodeURIComponent(process.env.RUMTA_DB_PASSWORD ?? "rumta_local")}@127.0.0.1:${process.env.RUMTA_DB_PORT ?? "5432"}/rumta`,
@@ -75,38 +78,13 @@ test("Budget, Planner, and Analytics share household_periods and transaction-bac
   try {
     await admin.query(`CREATE SCHEMA ${schema}`);
     schemaCreated = true;
-    await pool.query(
-      await readFile("database/migrations/0001_initial_schema.sql", "utf8"),
-    );
-    await pool.query(
-      await readFile("database/migrations/0002_period_integrity.sql", "utf8"),
-    );
-    await pool.query(
-      await readFile(
-        "database/migrations/0003_account_badge_color.sql",
-        "utf8",
-      ),
-    );
-
-    await pool.query(
-      await readFile(
-        "database/migrations/0004_debt_payment_period.sql",
-        "utf8",
-      ),
-    );
-
-    await pool.query(
-      await readFile(
-        "database/migrations/0006_monthly_budget_total_limit.sql",
-        "utf8",
-      ),
-    );
-    await pool.query(
-      await readFile(
-        "database/migrations/0010_debt_first_due_month.sql",
-        "utf8",
-      ),
-    );
+    for (const file of (await readdir("database/migrations"))
+      .filter(
+        (name) => name.endsWith(".sql") && name < "0015_payday_periods.sql",
+      )
+      .sort()) {
+      await pool.query(await readFile(`database/migrations/${file}`, "utf8"));
+    }
 
     const now = new Date("2026-12-19T05:00:00Z");
     const ownerA = await provisionGoogleAccount(pool, {
@@ -121,6 +99,8 @@ test("Budget, Planner, and Analytics share household_periods and transaction-bac
     });
     assert.ok(ownerA.householdId);
     assert.ok(ownerB.householdId);
+
+    await verifyPaydayMigration(pool, ownerB.householdId);
 
     const identityA = {
       userId: ownerA.userId,
@@ -384,14 +364,6 @@ test("Budget, Planner, and Analytics share household_periods and transaction-bac
       300_000,
     );
 
-    await archiveHouseholdPlanner(pool, ownerA.householdId, planner.id);
-    const plannerOverviewAfterArchive = await readHouseholdPlannerOverview(
-      pool,
-      ownerA.householdId,
-      now,
-    );
-    assert.equal(plannerOverviewAfterArchive.planners.length, 0);
-
     for (const p of ["day", "week", "month", "year"]) {
       const report = await readHouseholdAnalyticsReport(
         pool,
@@ -414,6 +386,17 @@ test("Budget, Planner, and Analytics share household_periods and transaction-bac
     );
     assert.equal(prevMonth.totalIncome, 0);
     assert.equal(prevMonth.canGoNext, true);
+
+    await verifyPaydayChange({
+      pool,
+      householdId: ownerA.householdId,
+      userId: ownerA.userId,
+      accountId: txList1.items[0].accountId,
+      initialIncome: analytics1.totalIncome,
+      plannerId: planner.id,
+      plannerOverview,
+      now,
+    });
   } finally {
     await pool.end();
     if (schemaCreated) {

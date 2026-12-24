@@ -1,6 +1,6 @@
 // #region IMPORT
 import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/atoms/LoadingSpinner";
+import { NotificationsSkeleton } from "@/components/organisms/notifications/NotificationsSkeleton";
 import { NotificationsView } from "@/components/organisms/notifications/NotificationsView";
 
 // #endregion
@@ -10,14 +10,7 @@ import { NotificationsView } from "@/components/organisms/notifications/Notifica
 
 // #region MAIN RENDER
 const NotificationsPage = () => (
-  <Suspense
-    fallback={
-      <LoadingSpinner
-        label="Menyiapkan notifikasi..."
-        subtitle="Memeriksa pengingat tagihan & insight terbaru"
-      />
-    }
-  >
+  <Suspense fallback={<NotificationsSkeleton includeChrome />}>
     <NotificationsView />
   </Suspense>
 );

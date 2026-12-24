@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/molecules/PageHeader";
 import { SearchInput } from "@/components/molecules/SearchInput";
 import { NotificationActivityList } from "@/components/organisms/notifications/NotificationActivityList";
 import { NotificationFilterSheet } from "@/components/organisms/notifications/NotificationFilterSheet";
+import { NotificationHistorySkeleton } from "@/components/organisms/notifications/NotificationHistorySkeleton";
 import {
   NOTIFICATION_RANGE_OPTIONS,
   NOTIFICATION_READ_OPTIONS,
@@ -132,6 +133,7 @@ export function NotificationHistoryView() {
       </Typography>
       <LoadingContentGate
         isLoading={isLoading && !data}
+        skeleton={<NotificationHistorySkeleton />}
         compact
         label="Memuat riwayat notifikasi..."
       >

@@ -9,6 +9,7 @@ import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import Divider from "@mui/material/Divider";
 import ListItemButton from "@mui/material/ListItemButton";
+import Skeleton from "@mui/material/Skeleton";
 import { styled } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import {
@@ -28,6 +29,7 @@ import { AccountSignOut } from "@/components/molecules/AccountSignOut";
 import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { PreferenceSwitchRow } from "@/components/molecules/PreferenceSwitchRow";
+import { AccountSkeleton } from "@/components/organisms/account/AccountSkeleton";
 import { HouseholdSettingsForm } from "@/components/organisms/account/HouseholdSettingsForm";
 import { HouseholdSwitcher } from "@/components/organisms/account/HouseholdSwitcher";
 import { PATH } from "@/constants/paths";
@@ -94,6 +96,7 @@ export function AccountView({ memberships = [] }: AccountViewProps) {
 
       <LoadingContentGate
         isLoading={isLoading && !settings}
+        skeleton={<AccountSkeleton />}
         compact
         label="Memuat pengaturan..."
       >
@@ -118,11 +121,13 @@ export function AccountView({ memberships = [] }: AccountViewProps) {
                       Total aset
                     </Typography>
                     <Typography variant="metricLg">
-                      {assets
-                        ? formatRupiah(assets.totalNetWorth, { masked })
-                        : assetsPending
-                          ? "Memuat..."
-                          : "—"}
+                      {assets ? (
+                        formatRupiah(assets.totalNetWorth, { masked })
+                      ) : assetsPending ? (
+                        <Skeleton variant="rounded" width={156} height={28} />
+                      ) : (
+                        "—"
+                      )}
                     </Typography>
                   </Box>
                 </Box>

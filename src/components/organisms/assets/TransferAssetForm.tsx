@@ -45,6 +45,7 @@ export interface TransferAssetFormProps {
   step: TransferStep;
   onStepChange: (step: TransferStep) => void;
   variant?: "sheet" | "quick-input";
+  autoFocusAmount?: boolean;
   showDateField?: boolean;
   showPresets?: boolean;
   defaultAmount?: number;
@@ -64,6 +65,7 @@ export const TransferAssetForm = ({
   step,
   onStepChange,
   variant = "sheet",
+  autoFocusAmount = false,
   showDateField = false,
   showPresets = false,
   defaultAmount = 2_000_000,
@@ -284,6 +286,7 @@ export const TransferAssetForm = ({
               tone="blueOutline"
               size="hero"
               showEditIcon
+              autoFocus={autoFocusAmount}
             />
             <Typography variant="labelSemibold">
               Pemindahan Antar Aset / Rekening
