@@ -183,6 +183,16 @@ export const transactionService = {
       }
 
       const previous = ledgerStore.transactions[index];
+      if (previous.debtId) {
+        throw new Error(
+          "Pembayaran cicilan tidak dapat diubah dari riwayat transaksi",
+        );
+      }
+      if (previous.plannerId) {
+        throw new Error(
+          "Transaksi planner tidak dapat diubah dari riwayat transaksi",
+        );
+      }
       applyBalanceImpact(ledgerStore.accounts, previous, -1);
 
       const nextTargetAccountId =
@@ -261,6 +271,11 @@ export const transactionService = {
         throw new Error("Transaksi tidak ditemukan");
       }
       const removed = ledgerStore.transactions[index];
+      if (removed.debtId || removed.plannerId) {
+        throw new Error(
+          "Transaksi cicilan atau planner belum dapat dihapus dari sini",
+        );
+      }
       applyBalanceImpact(ledgerStore.accounts, removed, -1);
       ledgerStore.transactions.splice(index, 1);
       return { id, deleted: true };

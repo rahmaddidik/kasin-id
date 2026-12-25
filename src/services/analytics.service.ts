@@ -54,6 +54,8 @@ const buildMonthReport = (offset: number): AnalyticsReportResponse => {
   const categories = calculateCategorySummary(
     ledgerStore.transactions,
     ledgerStore.budgetLimits,
+    undefined,
+    { includePlannerExpenses: true },
   );
   const incomeDelta = live.totalIncome - BASE_NOV_INCOME;
   const expenseDelta = live.totalExpense - BASE_NOV_EXPENSE;

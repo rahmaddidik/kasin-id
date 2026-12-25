@@ -135,7 +135,8 @@ export const sumWindowCashflow = (
     const spent = inWindow
       .filter((row) =>
         key === "saving"
-          ? row.type === "transfer" && row.category_group === "saving"
+          ? (row.type === "transfer" || row.type === "expense") &&
+            row.category_group === "saving"
           : row.type === "expense" && row.category_group === key,
       )
       .reduce((sum, row) => sum + Number(row.amount), 0);

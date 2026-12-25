@@ -29,6 +29,7 @@ export const MODAL_NAME = {
   configureBudget: "configure",
   plannerForm: "planner-form",
   plannerDeposit: "planner-deposit",
+  plannerUse: "planner-use",
   accountForm: "account-form",
   transferAsset: "transfer",
   debtForm: "debt-form",

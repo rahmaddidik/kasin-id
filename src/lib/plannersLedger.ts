@@ -2,74 +2,39 @@ import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { readHouseholdMonthlyBudget } from "@/lib/budgetsLedger";
 import { isValidUuid, LedgerError } from "@/lib/ledgerErrors";
-import type {
-  PlannerDepositFormData,
-  PlannerFormData,
-} from "@/schemas/budget.schema";
-import type {
-  PlannerIconKey,
-  PlannerItem,
-  PlannerOverviewResponse,
-  Transaction,
-} from "@/types/domain";
 import {
-  addMonths,
-  diffMonthsFromTargetLabel,
-  formatIsoDate,
-  formatShortMonthYear,
-  resolveTransactionDateLabels,
-} from "@/utils/dateFormat";
+  depositHouseholdPlanner,
+  mapPlannerRow,
+  type PlannerRow,
+  spendHouseholdPlanner,
+} from "@/lib/plannerFlowsLedger";
+import type { PlannerFormData } from "@/schemas/budget.schema";
+import type { PlannerItem, PlannerOverviewResponse } from "@/types/domain";
+import { addMonths, formatIsoDate } from "@/utils/dateFormat";
+import {
+  type RawPlannerAllocation,
+  reconcilePlannerAllocations,
+} from "@/utils/plannerAllocations";
 
-interface PlannerRow {
-  id: string;
-  name: string;
-  description: string;
-  icon_key: PlannerIconKey;
-  current_amount: string;
-  target_amount: string;
-  target_date: Date | string;
-  note: string | null;
-}
+export { depositHouseholdPlanner, spendHouseholdPlanner };
 
-interface AccountLockRow {
-  id: string;
-  name: string;
-  balance: string;
+interface PlannerAllocationRow {
+  planner_id: string;
+  account_id: string;
+  account_name: string;
+  amount: string;
+  account_balance: string;
 }
 
 const computeTargetDateIso = (monthsRemaining: number, now: Date): string =>
   formatIsoDate(addMonths(now, Math.max(1, Math.round(monthsRemaining))));
-
-const mapPlannerRow = (row: PlannerRow, now: Date): PlannerItem => {
-  const targetDate =
-    row.target_date instanceof Date
-      ? row.target_date
-      : new Date(`${row.target_date}T12:00:00+07:00`);
-  const targetMonthLabel = formatShortMonthYear(targetDate);
-  const monthsRemaining = Math.max(
-    1,
-    diffMonthsFromTargetLabel(targetMonthLabel, now) ?? 1,
-  );
-
-  return {
-    id: row.id,
-    name: row.name,
-    description: row.description,
-    iconKey: row.icon_key,
-    currentAmount: Number(row.current_amount),
-    targetAmount: Number(row.target_amount),
-    targetMonthLabel,
-    monthsRemaining,
-    note: row.note ?? undefined,
-  };
-};
 
 export async function readHouseholdPlannerOverview(
   pool: Pool,
   householdId: string,
   now = new Date(),
 ): Promise<PlannerOverviewResponse> {
-  const [{ rows }, monthly] = await Promise.all([
+  const [{ rows }, { rows: allocationRows }, monthly] = await Promise.all([
     pool.query<PlannerRow>(
       `SELECT id, name, description, icon_key, current_amount::text,
               target_amount::text, target_date, note
@@ -78,10 +43,56 @@ export async function readHouseholdPlannerOverview(
        ORDER BY created_at ASC, id ASC`,
       [householdId],
     ),
+    pool.query<PlannerAllocationRow>(
+      `WITH planner_flows AS (
+         SELECT t.planner_id, t.target_account_id AS account_id, SUM(t.amount) AS delta
+         FROM transactions t
+         WHERE t.household_id = $1
+           AND t.planner_id IS NOT NULL
+           AND t.type = 'transfer'
+           AND t.target_account_id IS NOT NULL
+         GROUP BY t.planner_id, t.target_account_id
+         UNION ALL
+         SELECT t.planner_id, t.account_id, -SUM(t.amount) AS delta
+         FROM transactions t
+         WHERE t.household_id = $1
+           AND t.planner_id IS NOT NULL
+           AND t.type = 'expense'
+         GROUP BY t.planner_id, t.account_id
+       )
+       SELECT pf.planner_id, pf.account_id, a.name AS account_name, SUM(pf.delta)::text AS amount, a.balance::text AS account_balance
+       FROM planner_flows pf
+       JOIN accounts a ON a.household_id = $1 AND a.id = pf.account_id AND a.archived_at IS NULL
+       GROUP BY pf.planner_id, pf.account_id, a.name, a.balance
+       HAVING SUM(pf.delta) > 0
+       ORDER BY SUM(pf.delta) DESC, a.name ASC`,
+      [householdId],
+    ),
     readHouseholdMonthlyBudget(pool, householdId, now),
   ]);
 
-  const planners = rows.map((row) => mapPlannerRow(row, now));
+  const rawAllocationsByPlanner = new Map<string, RawPlannerAllocation[]>();
+  for (const row of allocationRows) {
+    const existing = rawAllocationsByPlanner.get(row.planner_id) ?? [];
+    existing.push({
+      accountId: row.account_id,
+      accountName: row.account_name,
+      netAmount: Number(row.amount),
+      accountBalance: Number(row.account_balance),
+    });
+    rawAllocationsByPlanner.set(row.planner_id, existing);
+  }
+
+  const planners = rows.map((row) =>
+    mapPlannerRow(
+      row,
+      now,
+      reconcilePlannerAllocations(
+        Number(row.current_amount),
+        rawAllocationsByPlanner.get(row.id) ?? [],
+      ),
+    ),
+  );
   const totalCollected = planners.reduce(
     (sum, item) => sum + item.currentAmount,
     0,
@@ -206,155 +217,5 @@ export async function archiveHouseholdPlanner(
   );
   if (!rowCount) {
     throw new LedgerError(404, "Target planner tidak ditemukan.");
-  }
-}
-
-export async function depositHouseholdPlanner(
-  pool: Pool,
-  householdId: string,
-  userId: string,
-  plannerId: string,
-  payload: PlannerDepositFormData,
-  now = new Date(),
-): Promise<{ planner: PlannerItem; transaction: Transaction }> {
-  if (
-    !isValidUuid(plannerId) ||
-    !isValidUuid(payload.sourceAccountId) ||
-    !isValidUuid(payload.targetAccountId)
-  ) {
-    throw new LedgerError(404, "Target planner atau rekening tidak ditemukan.");
-  }
-  if (payload.sourceAccountId === payload.targetAccountId) {
-    throw new LedgerError(
-      400,
-      "Rekening sumber dan tujuan saving harus berbeda.",
-    );
-  }
-
-  const amount = Math.round(payload.amount);
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const {
-      rows: [plannerRow],
-    } = await client.query<PlannerRow>(
-      `SELECT id, name, description, icon_key, current_amount::text,
-              target_amount::text, target_date, note
-       FROM planners
-       WHERE household_id = $1 AND id = $2 AND status <> 'archived'
-       FOR UPDATE`,
-      [householdId, plannerId],
-    );
-    if (!plannerRow) {
-      throw new LedgerError(404, "Target planner tidak ditemukan.");
-    }
-
-    const { rows: accountRows } = await client.query<AccountLockRow>(
-      `SELECT id, name, balance::text
-       FROM accounts
-       WHERE household_id = $1
-         AND id = ANY($2::uuid[])
-         AND archived_at IS NULL
-       ORDER BY id ASC
-       FOR UPDATE`,
-      [householdId, [payload.sourceAccountId, payload.targetAccountId]],
-    );
-
-    const source = accountRows.find(
-      (acc) => acc.id === payload.sourceAccountId,
-    );
-    const target = accountRows.find(
-      (acc) => acc.id === payload.targetAccountId,
-    );
-    if (!source || !target) {
-      throw new LedgerError(
-        404,
-        "Target planner atau rekening tidak ditemukan.",
-      );
-    }
-    if (Number(source.balance) < amount) {
-      throw new LedgerError(400, `Saldo ${source.name} tidak mencukupi.`);
-    }
-
-    await client.query(
-      `UPDATE accounts SET balance = balance - $3, updated_at = now()
-       WHERE household_id = $1 AND id = $2`,
-      [householdId, source.id, amount],
-    );
-    await client.query(
-      `UPDATE accounts SET balance = balance + $3, updated_at = now()
-       WHERE household_id = $1 AND id = $2`,
-      [householdId, target.id, amount],
-    );
-
-    const {
-      rows: [updatedPlanner],
-    } = await client.query<PlannerRow>(
-      `UPDATE planners
-       SET current_amount = current_amount + $3,
-           status = CASE
-             WHEN current_amount + $3 >= target_amount THEN 'completed'::planner_status
-             ELSE 'active'::planner_status
-           END,
-           updated_at = now()
-       WHERE household_id = $1 AND id = $2
-       RETURNING id, name, description, icon_key, current_amount::text,
-                 target_amount::text, target_date, note`,
-      [householdId, plannerId, amount],
-    );
-
-    const txId = randomUUID();
-    const title = `Setor Planner · ${plannerRow.name}`;
-    const note = `Alokasi budget Saving ke target ${plannerRow.name}`;
-    const occurredIso = now.toISOString();
-
-    await client.query(
-      `INSERT INTO transactions (
-         id, household_id, created_by_user_id, type, category_group,
-         sub_category, title, merchant, amount, account_id,
-         target_account_id, planner_id, source, occurred_at, note
-       )
-       VALUES ($1, $2, $3, 'transfer', 'saving', 'Target Planner', $4, $5, $6, $7, $8, $9, 'manual', $10, $11)`,
-      [
-        txId,
-        householdId,
-        userId,
-        title,
-        target.name,
-        amount,
-        source.id,
-        target.id,
-        plannerId,
-        occurredIso,
-        note,
-      ],
-    );
-
-    await client.query("COMMIT");
-    return {
-      planner: mapPlannerRow(updatedPlanner, now),
-      transaction: {
-        id: txId,
-        title,
-        merchant: target.name,
-        amount,
-        type: "transfer",
-        categoryGroup: "saving",
-        subCategory: "Target Planner",
-        accountId: source.id,
-        accountName: source.name,
-        targetAccountId: target.id,
-        targetAccountName: target.name,
-        source: "manual",
-        occurredAt: occurredIso,
-        note,
-        ...resolveTransactionDateLabels(occurredIso, now),
-      },
-    };
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
   }
 }

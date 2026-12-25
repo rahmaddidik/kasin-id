@@ -45,6 +45,7 @@ export interface FormTileDateFieldProps<T extends FieldValues> {
   mode?: DatePickerMode;
   tone?: TileSelectTone;
   disabled?: boolean;
+  max?: string;
   onValueChange?: (value: string) => void;
 }
 // #endregion
@@ -175,6 +176,7 @@ export const FormTileDateField = <T extends FieldValues>({
   mode = "datetime",
   tone = "neutral",
   disabled = false,
+  max,
   onValueChange,
 }: FormTileDateFieldProps<T>) => {
   const { control } = useFormContext<T>();
@@ -189,6 +191,7 @@ export const FormTileDateField = <T extends FieldValues>({
           typeof field.value === "string" ? field.value : undefined;
         const displayText = formatDatePickerDisplay(currentIso, mode);
         const nativeValue = toNativeValue(currentIso, mode);
+        const nativeMax = max ? toNativeValue(max, mode) : undefined;
 
         return (
           <Box
@@ -226,6 +229,7 @@ export const FormTileDateField = <T extends FieldValues>({
                 type={nativeType}
                 aria-label={label}
                 value={nativeValue}
+                max={nativeMax}
                 onBlur={field.onBlur}
                 onClick={(event) => openNativePicker(event.currentTarget)}
                 onChange={(event) => {

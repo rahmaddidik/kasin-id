@@ -29,3 +29,19 @@ export const plannerDepositSchema = z.object({
 });
 
 export type PlannerDepositFormData = z.infer<typeof plannerDepositSchema>;
+
+export const plannerUseSchema = z.object({
+  amount: z.number().min(100, "Nominal minimal Rp 100"),
+  accountId: z.string().min(1, "Pilih rekening pembayar"),
+  categoryGroup: z.enum(["operasional", "cicilan", "pendidikan"]),
+  subCategory: z
+    .string()
+    .trim()
+    .min(1, "Pilih sub-kategori")
+    .max(100, "Sub-kategori maksimal 100 karakter"),
+  occurredAt: z.string().min(1, "Tanggal wajib diisi"),
+  note: z.string().trim().max(160, "Catatan maksimal 160 karakter").optional(),
+  archiveAfterUse: z.boolean().optional(),
+});
+
+export type PlannerUseFormData = z.infer<typeof plannerUseSchema>;

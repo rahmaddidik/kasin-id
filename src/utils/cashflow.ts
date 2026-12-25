@@ -109,7 +109,9 @@ export const calculateCategorySummary = (
   transactions: readonly Transaction[],
   limits: Readonly<Record<CategoryGroupKey, number>>,
   referenceDate: Date = getReferenceNow(),
+  options?: { includePlannerExpenses?: boolean },
 ): CategorySummaryItem[] => {
+  const includePlannerExpenses = options?.includePlannerExpenses ?? false;
   const monthScoped = filterTransactionsByPeriod(
     transactions,
     "month",
@@ -118,11 +120,15 @@ export const calculateCategorySummary = (
 
   return CATEGORY_GROUP_KEYS.map((key) => {
     const spent = monthScoped
-      .filter((tx) =>
-        key === "saving"
-          ? tx.categoryGroup === "saving" && tx.type === "transfer"
-          : tx.categoryGroup === key && tx.type === "expense",
-      )
+      .filter((tx) => {
+        if (!includePlannerExpenses && tx.type === "expense" && tx.plannerId) {
+          return false;
+        }
+        return key === "saving"
+          ? tx.categoryGroup === "saving" &&
+              (tx.type === "transfer" || tx.type === "expense")
+          : tx.categoryGroup === key && tx.type === "expense";
+      })
       .reduce((sum, tx) => sum + tx.amount, 0);
 
     const limit = limits[key];

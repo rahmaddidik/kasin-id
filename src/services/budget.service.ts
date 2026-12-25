@@ -1,208 +1,27 @@
-import { CATEGORY_GROUPS } from "@/constants/categories";
+import {
+  computeMonthlyBudget,
+  computePlannerOverview,
+} from "@/data/budgetLedger.mock";
 import { ledgerStore } from "@/data/ledger.mock";
 import type {
   BudgetConfigureFormData,
   PlannerDepositFormData,
   PlannerFormData,
+  PlannerUseFormData,
 } from "@/schemas/budget.schema";
 import type {
   BudgetMonthlyResponse,
-  CategoryBudgetDetail,
-  CategoryGroupKey,
   PlannerItem,
   PlannerOverviewResponse,
-  SubCategoryBudgetItem,
   Transaction,
 } from "@/types/domain";
 import type { WorkspaceMode } from "@/types/workspace";
 import {
-  calculateCategorySummary,
-  calculatePeriodCashflow,
-  filterTransactionsByPeriod,
-} from "@/utils/cashflow";
+  getReferenceNow,
+  resolveTransactionDateLabels,
+} from "@/utils/dateFormat";
 import { canUseMock } from "@/utils/featureAvailability";
 import { apiClient } from "./apiClient";
-
-const SAFE_REMAINING_DAYS = 10;
-
-const getSubCategoryDisplayName = (
-  key: CategoryGroupKey,
-  subName: string,
-): string => {
-  if (key === "saving" && subName === "Dana Darurat") {
-    return "Dana Darurat (Jenius)";
-  }
-  if (key === "saving" && subName === "Investasi") {
-    return "Investment (Bibit)";
-  }
-  return subName;
-};
-
-const getMatchedDebtSpent = (
-  debtName: string,
-  monthCicilanTxs: readonly Transaction[],
-): number => {
-  const normalizedDebt = debtName.toLowerCase();
-  return monthCicilanTxs
-    .filter((tx) => {
-      const normalizedSub = tx.subCategory.toLowerCase();
-      return (
-        normalizedSub === normalizedDebt ||
-        normalizedDebt.includes(normalizedSub) ||
-        normalizedSub.includes(normalizedDebt)
-      );
-    })
-    .reduce((sum, tx) => sum + tx.amount, 0);
-};
-
-const buildCategorySubItems = (
-  key: CategoryGroupKey,
-  monthTxs: readonly Transaction[],
-): SubCategoryBudgetItem[] => {
-  if (key === "cicilan") {
-    const cicilanTxs = monthTxs.filter(
-      (tx) => tx.categoryGroup === "cicilan" && tx.type === "expense",
-    );
-    return ledgerStore.debts.map((debt) => {
-      const spent = getMatchedDebtSpent(debt.name, cicilanTxs);
-      const isPaid =
-        spent >= debt.monthlyInstallment && debt.monthlyInstallment > 0;
-      return {
-        name: debt.name,
-        spent,
-        limit: debt.monthlyInstallment,
-        statusLabel: isPaid ? "Lunas" : `Due tgl ${debt.dueDay}`,
-      };
-    });
-  }
-
-  const configuredSubs = [...CATEGORY_GROUPS[key].subCategories];
-  const groupTxs = monthTxs.filter((tx) =>
-    key === "saving"
-      ? tx.categoryGroup === "saving" && tx.type === "transfer"
-      : tx.categoryGroup === key && tx.type === "expense",
-  );
-
-  for (const tx of groupTxs) {
-    if (!configuredSubs.includes(tx.subCategory)) {
-      configuredSubs.push(tx.subCategory);
-    }
-  }
-
-  return configuredSubs
-    .map((subName) => {
-      const spent = groupTxs
-        .filter((tx) => tx.subCategory === subName)
-        .reduce((sum, tx) => sum + tx.amount, 0);
-
-      return {
-        name: getSubCategoryDisplayName(key, subName),
-        spent,
-        limit: 0,
-        statusLabel: undefined,
-      };
-    })
-    .filter((item) => item.spent > 0);
-};
-
-const getMonthlyIncomeTotal = (): number => {
-  const { totalIncome } = calculatePeriodCashflow(
-    ledgerStore.transactions,
-    "month",
-  );
-  return totalIncome;
-};
-
-const computeMonthlyBudget = (): BudgetMonthlyResponse => {
-  const monthTxs = filterTransactionsByPeriod(
-    ledgerStore.transactions,
-    "month",
-  );
-  const summaryList = calculateCategorySummary(
-    ledgerStore.transactions,
-    ledgerStore.budgetLimits,
-  );
-
-  const categories: CategoryBudgetDetail[] = summaryList.map((summary) => {
-    const subCategories = buildCategorySubItems(summary.key, monthTxs);
-
-    return {
-      key: summary.key,
-      label: summary.label,
-      code: CATEGORY_GROUPS[summary.key].code,
-      spent: summary.spent,
-      limit: summary.limit,
-      percentage: summary.percentage,
-      subCategories,
-    };
-  });
-
-  const totalRealized = categories.reduce((sum, item) => sum + item.spent, 0);
-  const totalLimit =
-    ledgerStore.budgetTotalLimit ??
-    categories.reduce((sum, item) => sum + item.limit, 0);
-  const realizedPercent =
-    totalLimit > 0 ? Math.round((totalRealized / totalLimit) * 100) : 0;
-
-  const monthlyIncome = getMonthlyIncomeTotal();
-  const unallocatedIncome = monthlyIncome - totalLimit;
-
-  const nonSavingLimit = categories
-    .filter((item) => item.key !== "saving")
-    .reduce((sum, item) => sum + item.limit, 0);
-  const nonSavingSpent = categories
-    .filter((item) => item.key !== "saving")
-    .reduce((sum, item) => sum + item.spent, 0);
-  const safeDailyLimit = Math.max(
-    Math.round((nonSavingLimit - nonSavingSpent) / SAFE_REMAINING_DAYS),
-    0,
-  );
-
-  return {
-    periodLabel: "November 2026",
-    totalRealized,
-    totalLimit,
-    realizedPercent,
-    monthlyIncome,
-    unallocatedIncome,
-    remainingDays: SAFE_REMAINING_DAYS,
-    safeDailyLimit,
-    categories,
-  };
-};
-
-const computePlannerOverview = (): PlannerOverviewResponse => {
-  const planners = ledgerStore.planners.map((item) => ({ ...item }));
-  const totalCollected = planners.reduce(
-    (sum, item) => sum + item.currentAmount,
-    0,
-  );
-  const totalTarget = planners.reduce(
-    (sum, item) => sum + item.targetAmount,
-    0,
-  );
-  const overallPercent =
-    totalTarget > 0 ? Math.round((totalCollected / totalTarget) * 100) : 0;
-
-  const savingSummary = calculateCategorySummary(
-    ledgerStore.transactions,
-    ledgerStore.budgetLimits,
-  ).find((item) => item.key === "saving");
-
-  const savingRealized = savingSummary?.spent ?? 0;
-  const savingLimit = savingSummary?.limit ?? ledgerStore.budgetLimits.saving;
-  const savingAvailableQuota = Math.max(savingLimit - savingRealized, 0);
-
-  return {
-    totalCollected,
-    totalTarget,
-    overallPercent,
-    savingRealized,
-    savingLimit,
-    savingAvailableQuota,
-    planners,
-  };
-};
 
 export const budgetService = {
   getMonthlyBudget: async (
@@ -434,6 +253,7 @@ export const budgetService = {
         displayDate: "20 Nov 2026",
         displayTime: "16:30 WIB",
         note: `Alokasi budget Saving ke target ${planner.name}`,
+        plannerId: planner.id,
       };
 
       ledgerStore.transactions.unshift(transaction);
@@ -445,6 +265,87 @@ export const budgetService = {
       planner: PlannerItem;
       transaction: Transaction;
     }>(`/budgets/planners/${plannerId}/deposit`, payload);
+    return response.data;
+  },
+
+  spendPlanner: async (
+    plannerId: string,
+    payload: PlannerUseFormData,
+    mode: WorkspaceMode = "household",
+  ): Promise<{ planner: PlannerItem; transaction: Transaction }> => {
+    if (mode === "household") {
+      const response = await apiClient.post<{
+        planner: PlannerItem;
+        transaction: Transaction;
+      }>(`/api/v1/budgets/planners/${plannerId}/use`, payload, {
+        baseURL: "/",
+      });
+      return response.data;
+    }
+    if (canUseMock(mode)) {
+      const plannerIndex = ledgerStore.planners.findIndex(
+        (item) => item.id === plannerId,
+      );
+      const account = ledgerStore.accounts.find(
+        (acc) => acc.id === payload.accountId,
+      );
+      if (plannerIndex === -1 || !account) {
+        throw new Error("Target planner atau rekening tidak ditemukan");
+      }
+      const occurredDate = new Date(payload.occurredAt);
+      if (Number.isNaN(occurredDate.getTime())) {
+        throw new Error("Tanggal penggunaan tidak valid");
+      }
+      if (occurredDate.getTime() > getReferenceNow().getTime()) {
+        throw new Error("Tanggal penggunaan tidak boleh di masa depan");
+      }
+
+      const planner = ledgerStore.planners[plannerIndex];
+      const amount = Math.round(payload.amount);
+      if (planner.currentAmount < amount) {
+        throw new Error("Dana terkumpul pada planner tidak mencukupi");
+      }
+      if (account.balance < amount) {
+        throw new Error(`Saldo ${account.name} tidak mencukupi`);
+      }
+
+      account.balance -= amount;
+      planner.currentAmount -= amount;
+      const snapshot = { ...planner };
+      if (payload.archiveAfterUse && planner.currentAmount === 0) {
+        ledgerStore.planners.splice(plannerIndex, 1);
+      }
+
+      const trimmedNote = payload.note?.trim();
+      const title = trimmedNote || `Pakai Planner · ${snapshot.name}`;
+      const note = trimmedNote
+        ? `Dana Planner ${snapshot.name} · ${trimmedNote}`
+        : `Penggunaan dana target ${snapshot.name} (di luar budget bulanan)`;
+      const transaction: Transaction = {
+        id: `tx-plan-use-${Date.now()}`,
+        title,
+        merchant: snapshot.name,
+        amount,
+        type: "expense",
+        categoryGroup: payload.categoryGroup,
+        subCategory: payload.subCategory,
+        accountId: account.id,
+        accountName: account.name,
+        source: "manual",
+        occurredAt: payload.occurredAt,
+        note,
+        plannerId: snapshot.id,
+        ...resolveTransactionDateLabels(payload.occurredAt),
+      };
+      ledgerStore.transactions.unshift(transaction);
+
+      return { planner: snapshot, transaction };
+    }
+
+    const response = await apiClient.post<{
+      planner: PlannerItem;
+      transaction: Transaction;
+    }>(`/budgets/planners/${plannerId}/use`, payload);
     return response.data;
   },
 };

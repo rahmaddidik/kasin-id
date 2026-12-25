@@ -9,6 +9,7 @@ import type {
   BudgetConfigureFormData,
   PlannerDepositFormData,
   PlannerFormData,
+  PlannerUseFormData,
 } from "@/schemas/budget.schema";
 import { budgetService } from "@/services/budget.service";
 import type { AppWorkspace } from "@/types/workspace";
@@ -119,6 +120,22 @@ export const useDepositPlannerMutation = () => {
       plannerId: string;
       payload: PlannerDepositFormData;
     }) => budgetService.depositPlanner(plannerId, payload, mode),
+    onSuccess: () => invalidateLedgerQueries(queryClient, cacheScope),
+  });
+};
+
+export const useUsePlannerMutation = () => {
+  const queryClient = useQueryClient();
+  const { mode, cacheScope } = useAppWorkspace();
+
+  return useMutation({
+    mutationFn: ({
+      plannerId,
+      payload,
+    }: {
+      plannerId: string;
+      payload: PlannerUseFormData;
+    }) => budgetService.spendPlanner(plannerId, payload, mode),
     onSuccess: () => invalidateLedgerQueries(queryClient, cacheScope),
   });
 };

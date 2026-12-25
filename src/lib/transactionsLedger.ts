@@ -170,6 +170,12 @@ export async function updateHouseholdTransaction(
         "Pembayaran cicilan tidak dapat diubah dari riwayat transaksi.",
       );
     }
+    if (existing.planner_id) {
+      throw new LedgerError(
+        400,
+        "Transaksi planner tidak dapat diubah dari riwayat transaksi.",
+      );
+    }
 
     const isIncludedOpening =
       onboardingRow?.included_opening_expense_id === transactionId;
@@ -251,15 +257,6 @@ export async function updateHouseholdTransaction(
       return updated;
     }
 
-    if (
-      (existing.debt_id || existing.planner_id) &&
-      payload.type !== existing.type
-    ) {
-      throw new LedgerError(
-        400,
-        "Jenis transaksi cicilan atau planner tidak dapat diubah.",
-      );
-    }
     if (existing.type !== "transfer" && payload.type === "transfer") {
       throw new LedgerError(
         400,

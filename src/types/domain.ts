@@ -144,6 +144,12 @@ export interface BudgetMonthlyResponse {
   categories: CategoryBudgetDetail[];
 }
 
+export interface PlannerAccountAllocation {
+  accountId: string;
+  accountName: string;
+  amount: number;
+}
+
 export interface PlannerItem {
   id: string;
   name: string;
@@ -154,6 +160,7 @@ export interface PlannerItem {
   targetMonthLabel: string;
   monthsRemaining: number;
   note?: string;
+  accountAllocations?: PlannerAccountAllocation[];
 }
 
 export interface PlannerOverviewResponse {
@@ -189,6 +196,7 @@ export interface Transaction {
   items?: TransactionItem[];
   isIncludedOpeningExpense?: boolean;
   debtId?: string;
+  plannerId?: string;
 }
 
 export interface TransactionListParams {

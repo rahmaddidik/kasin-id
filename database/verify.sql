@@ -19,6 +19,7 @@ BEGIN
   ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0003_account_badge_color.sql');
   ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0016_live_chat.sql');
   ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0017_live_chat_ai.sql');
+  ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0018_planner_use_expense.sql');
   ASSERT to_regclass('public.chat_conversations') IS NOT NULL;
   ASSERT to_regclass('public.chat_messages') IS NOT NULL;
   ASSERT to_regclass('public.chat_ai_runs') IS NOT NULL;

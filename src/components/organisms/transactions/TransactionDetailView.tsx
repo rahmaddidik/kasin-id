@@ -240,6 +240,11 @@ export const TransactionDetailView = ({
               <Alert severity="info">
                 Pembayaran ini terhubung dengan jadwal cicilan.
               </Alert>
+            ) : tx.plannerId ? (
+              <Alert severity="info">
+                Transaksi ini terhubung dengan target planner dan tidak dapat
+                diubah atau dihapus dari riwayat transaksi.
+              </Alert>
             ) : (
               <>
                 <Box sx={styles.actionFooter}>

@@ -6,8 +6,21 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import IconButton from "@mui/material/IconButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
-import { Pencil, PiggyBank, Plus, Sparkles } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ChevronDown,
+  Pencil,
+  PiggyBank,
+  Plus,
+  Sparkles,
+} from "lucide-react";
+import { useState } from "react";
 import { PlannerIcon } from "@/components/atoms/PlannerIcon";
 import { AiCalloutBanner } from "@/components/molecules/AiCalloutBanner";
 import { EmptyState } from "@/components/molecules/EmptyState";
@@ -17,12 +30,13 @@ import { SectionHeader } from "@/components/molecules/SectionHeader";
 import { BudgetPlannerSkeleton } from "@/components/organisms/budget/BudgetPlannerSkeleton";
 import { PlannerDepositSheet } from "@/components/organisms/budget/PlannerDepositSheet";
 import { PlannerFormSheet } from "@/components/organisms/budget/PlannerFormSheet";
+import { PlannerUseSheet } from "@/components/organisms/budget/PlannerUseSheet";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
 import { usePlannerOverviewQuery } from "@/hooks/queries/useBudget";
 import { useHouseholdSettingsQuery } from "@/hooks/queries/useSettings";
 import { useOverlayRoute } from "@/hooks/useOverlayRoute";
 import { radiusTokens, sizeTokens } from "@/theme";
-import type { PlannerIconKey } from "@/types/domain";
+import type { PlannerIconKey, PlannerItem } from "@/types/domain";
 import { formatRupiah } from "@/utils/formatCurrency";
 import { generateSxStyle } from "@/utils/generateSxStyle";
 import { isUnavailableQueryData } from "@/utils/queryError";
@@ -67,7 +81,31 @@ export const BudgetPlannerPanel = () => {
   const { open } = useOverlayRoute();
   const { data: settings } = useHouseholdSettingsQuery();
   const { data, isLoading, error } = usePlannerOverviewQuery();
+  const [menuState, setMenuState] = useState<{
+    anchorEl: HTMLElement;
+    planner: PlannerItem;
+  } | null>(null);
   const masked = Boolean(settings?.privacyMasked);
+
+  const handleOpenDeposit = () => {
+    if (!menuState) return;
+    const plannerId = menuState.planner.id;
+    setMenuState(null);
+    open({
+      [OVERLAY_PARAM.modal]: MODAL_NAME.plannerDeposit,
+      [OVERLAY_PARAM.id]: plannerId,
+    });
+  };
+
+  const handleOpenUse = () => {
+    if (!menuState) return;
+    const plannerId = menuState.planner.id;
+    setMenuState(null);
+    open({
+      [OVERLAY_PARAM.modal]: MODAL_NAME.plannerUse,
+      [OVERLAY_PARAM.id]: plannerId,
+    });
+  };
 
   return (
     <Box sx={styles.root}>
@@ -180,30 +218,48 @@ export const BudgetPlannerPanel = () => {
                       </Box>
 
                       <Box sx={styles.plannerBottom}>
-                        <Typography variant="caption" color="text.primary">
-                          {formatRupiah(planner.currentAmount, {
-                            compact: true,
-                            masked,
-                          })}{" "}
-                          /{" "}
-                          {formatRupiah(planner.targetAmount, {
-                            compact: true,
-                            masked,
-                          })}{" "}
-                          ({pct}%) · {planner.targetMonthLabel}
-                        </Typography>
+                        <Box sx={styles.plannerBottomCopy}>
+                          <Typography variant="caption" color="text.primary">
+                            {formatRupiah(planner.currentAmount, {
+                              compact: true,
+                              masked,
+                            })}{" "}
+                            /{" "}
+                            {formatRupiah(planner.targetAmount, {
+                              compact: true,
+                              masked,
+                            })}{" "}
+                            ({pct}%) · {planner.targetMonthLabel}
+                          </Typography>
+                          {planner.accountAllocations &&
+                            planner.accountAllocations.length > 0 && (
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                              >
+                                Disimpan di:{" "}
+                                {planner.accountAllocations
+                                  .map(
+                                    (alloc) =>
+                                      `${alloc.accountName} ${formatRupiah(alloc.amount, { compact: true, masked })}`,
+                                  )
+                                  .join(" · ")}
+                              </Typography>
+                            )}
+                        </Box>
                         <Button
-                          variant="outlined"
+                          variant="text"
                           size="small"
-                          onClick={() =>
-                            open({
-                              [OVERLAY_PARAM.modal]: MODAL_NAME.plannerDeposit,
-                              [OVERLAY_PARAM.id]: planner.id,
+                          endIcon={<ChevronDown size={15} />}
+                          sx={styles.manageButton}
+                          onClick={(event) =>
+                            setMenuState({
+                              anchorEl: event.currentTarget,
+                              planner,
                             })
                           }
-                          sx={styles.depositPillButton}
                         >
-                          + dari Saving
+                          Kelola Dana
                         </Button>
                       </Box>
                     </Card>
@@ -228,6 +284,38 @@ export const BudgetPlannerPanel = () => {
               savingRealized={data.savingRealized}
               savingAvailableQuota={data.savingAvailableQuota}
             />
+            <PlannerUseSheet planners={data.planners} />
+
+            <Menu
+              open={Boolean(menuState)}
+              anchorEl={menuState?.anchorEl}
+              onClose={() => setMenuState(null)}
+              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+              transformOrigin={{ vertical: "top", horizontal: "right" }}
+              slotProps={{ paper: { sx: styles.actionMenuPaper } }}
+            >
+              <MenuItem onClick={handleOpenDeposit}>
+                <ListItemIcon>
+                  <ArrowDownToLine size={16} />
+                </ListItemIcon>
+                <ListItemText
+                  primary="Setor Dana"
+                  secondary="Tambah dari kuota Saving bulanan"
+                />
+              </MenuItem>
+              <MenuItem
+                onClick={handleOpenUse}
+                disabled={(menuState?.planner.currentAmount ?? 0) <= 0}
+              >
+                <ListItemIcon>
+                  <ArrowUpFromLine size={16} />
+                </ListItemIcon>
+                <ListItemText
+                  primary="Gunakan Dana"
+                  secondary="Pakai dana terkumpul (di luar budget)"
+                />
+              </MenuItem>
+            </Menu>
           </>
         )}
       </LoadingContentGate>
@@ -329,13 +417,19 @@ const styles = generateSxStyle({
     justifyContent: "space-between",
     gap: 1.5,
   },
-  depositPillButton: {
-    borderRadius: `${radiusTokens.pill}px`,
-    bgcolor: "success.light",
-    borderColor: "success.main",
-    color: "success.main",
-    px: 2.5,
-    minHeight: sizeTokens.controlHeightSmall,
+  plannerBottomCopy: {
+    flex: 1,
+    minWidth: 0,
+    display: "flex",
+    flexDirection: "column",
+    gap: 0.25,
+  },
+  manageButton: {
+    flexShrink: 0,
+    whiteSpace: "nowrap",
+  },
+  actionMenuPaper: {
+    minWidth: 230,
   },
 });
 // #endregion

@@ -17,7 +17,6 @@ import {
 } from "react";
 import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
 import { PageHeader } from "@/components/molecules/PageHeader";
-import { SkeletonListCard } from "@/components/molecules/SkeletonListCard";
 import { DialogConfirm } from "@/components/organisms/DialogConfirm";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
 import { PATH } from "@/constants/paths";
@@ -43,6 +42,7 @@ import { ChatMessageContextMenu } from "./ChatMessageContextMenu";
 import { ChatMessageList } from "./ChatMessageList";
 import { ChatQuotaBanner } from "./ChatQuotaBanner";
 import { ChatRoomContextBar } from "./ChatRoomContextBar";
+import { ChatRoomSkeleton } from "./ChatRoomSkeleton";
 
 // #endregion
 
@@ -326,9 +326,9 @@ export function ChatRoom({
         <LoadingContentGate
           isLoading
           label="Memuat percakapan"
-          skeleton={<SkeletonListCard variant="notification" />}
+          skeleton={<ChatRoomSkeleton />}
         >
-          <SkeletonListCard variant="notification" />
+          <ChatRoomSkeleton />
         </LoadingContentGate>
       ) : room.isError ? (
         <Alert

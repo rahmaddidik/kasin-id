@@ -35,6 +35,7 @@ export interface TransactionRow {
   ocr_confidence: number | null;
   is_included_opening_expense: boolean;
   debt_id: string | null;
+  planner_id: string | null;
 }
 
 export const mapTransactionRow = (
@@ -64,6 +65,7 @@ export const mapTransactionRow = (
     items: items && items.length > 0 ? items : undefined,
     isIncludedOpeningExpense: row.is_included_opening_expense || undefined,
     debtId: row.debt_id ?? undefined,
+    plannerId: row.planner_id ?? undefined,
     ...resolveTransactionDateLabels(occurredAt, now),
   };
 };
@@ -116,7 +118,7 @@ export async function listHouseholdTransactions(
     `SELECT t.id, t.title, t.merchant, t.amount::text, t.type,
             t.category_group, t.sub_category, t.account_id, a.name AS account_name,
             t.target_account_id, target.name AS target_account_name,
-            t.source, t.occurred_at, t.note, t.receipt_filename, t.ocr_confidence, t.debt_id,
+            t.source, t.occurred_at, t.note, t.receipt_filename, t.ocr_confidence, t.debt_id, t.planner_id,
             creator.fullname AS created_by_name,
             (o.included_opening_expense_id = t.id) AS is_included_opening_expense
      FROM transactions t
@@ -163,7 +165,7 @@ export async function queryHouseholdTransaction(
     `SELECT t.id, t.title, t.merchant, t.amount::text, t.type,
             t.category_group, t.sub_category, t.account_id, a.name AS account_name,
             t.target_account_id, target.name AS target_account_name,
-            t.source, t.occurred_at, t.note, t.receipt_filename, t.ocr_confidence, t.debt_id,
+            t.source, t.occurred_at, t.note, t.receipt_filename, t.ocr_confidence, t.debt_id, t.planner_id,
             creator.fullname AS created_by_name,
             (o.included_opening_expense_id = t.id) AS is_included_opening_expense
      FROM transactions t

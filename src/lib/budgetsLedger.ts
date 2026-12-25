@@ -24,6 +24,7 @@ interface PeriodTxRow {
   category_group: CategoryGroupKey;
   sub_category: string;
   amount: string;
+  planner_id: string | null;
 }
 
 async function readAutomaticDebtLimit(
@@ -109,7 +110,7 @@ export async function queryHouseholdMonthlyBudget(
   );
 
   const { rows: txRows } = await client.query<PeriodTxRow>(
-    `SELECT t.type, t.category_group, t.sub_category, t.amount::text
+    `SELECT t.type, t.category_group, t.sub_category, t.amount::text, t.planner_id
      FROM transactions t
      LEFT JOIN debt_payments p ON p.household_id = t.household_id AND p.transaction_id = t.id
      WHERE t.household_id = $1 AND t.occurred_at <= $4::timestamptz
@@ -126,8 +127,12 @@ export async function queryHouseholdMonthlyBudget(
   const categories: CategoryBudgetDetail[] = CATEGORY_GROUP_KEYS.map((key) => {
     const matching = txRows.filter((tx) =>
       key === "saving"
-        ? tx.type === "transfer" && tx.category_group === "saving"
-        : tx.type === "expense" && tx.category_group === key,
+        ? (tx.type === "transfer" ||
+            (tx.type === "expense" && tx.planner_id === null)) &&
+          tx.category_group === "saving"
+        : tx.type === "expense" &&
+          tx.category_group === key &&
+          tx.planner_id === null,
     );
 
     const spent = matching.reduce((sum, tx) => sum + Number(tx.amount), 0);
@@ -187,14 +192,8 @@ export async function queryHouseholdMonthlyBudget(
     1,
     Math.ceil((period.endsAt.getTime() - now.getTime()) / 86_400_000),
   );
-  const nonSavingLimit = categories
-    .filter((item) => item.key !== "saving")
-    .reduce((sum, item) => sum + item.limit, 0);
-  const nonSavingSpent = categories
-    .filter((item) => item.key !== "saving")
-    .reduce((sum, item) => sum + item.spent, 0);
   const safeDailyLimit = Math.max(
-    Math.round((nonSavingLimit - nonSavingSpent) / remainingDays),
+    Math.round((totalLimit - totalRealized) / remainingDays),
     0,
   );
 

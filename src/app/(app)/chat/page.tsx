@@ -1,8 +1,7 @@
 // #region IMPORT
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { SkeletonListCard } from "@/components/molecules/SkeletonListCard";
-import { SkeletonPageHeader } from "@/components/molecules/SkeletonPageHeader";
+import { ChatSkeleton } from "@/components/organisms/chat/ChatSkeleton";
 import { ChatView } from "@/components/organisms/chat/ChatView";
 import { PATH } from "@/constants/paths";
 import { getAppEntry } from "@/lib/appEntry";
@@ -17,14 +16,7 @@ export default async function ChatPage() {
   if (!chatEnabled || (await getAppEntry()).kind !== "home")
     redirect(PATH.account);
   return (
-    <Suspense
-      fallback={
-        <>
-          <SkeletonPageHeader title="Tanya AI" showBack />
-          <SkeletonListCard variant="preference" />
-        </>
-      }
-    >
+    <Suspense fallback={<ChatSkeleton includeChrome />}>
       <ChatView />
     </Suspense>
   );

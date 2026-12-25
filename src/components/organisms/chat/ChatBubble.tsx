@@ -57,14 +57,21 @@ export function ChatBubble({
     <>
       <Typography
         variant="caption"
-        sx={own ? styles.quoteAuthorOwn : styles.quoteAuthorOther}
+        noWrap
+        sx={[
+          styles.quoteText,
+          own ? styles.quoteAuthorOwn : styles.quoteAuthorOther,
+        ]}
       >
         {reply.author}
       </Typography>
       <Typography
         variant="caption"
         noWrap
-        sx={own ? styles.quoteBodyOwn : styles.quoteBodyOther}
+        sx={[
+          styles.quoteText,
+          own ? styles.quoteBodyOwn : styles.quoteBodyOther,
+        ]}
       >
         {reply.body}
       </Typography>
@@ -202,7 +209,12 @@ const getQuoteBaseStyles = (
 ) => ({
   display: "flex",
   flexDirection: "column" as const,
+  alignItems: "stretch",
   gap: theme.spacing(0.25),
+  width: "100%",
+  maxWidth: "100%",
+  minWidth: 0,
+  overflow: "hidden",
   padding: theme.spacing(1.25, 2),
   marginBottom: theme.spacing(1.5),
   borderRadius: radiusTokens.sm,
@@ -216,7 +228,6 @@ const getQuoteBaseStyles = (
         ? theme.palette.secondary.main
         : theme.palette.primary.main
   }`,
-  minWidth: 0,
 });
 
 const QuoteBox = styled(Box, {
@@ -231,10 +242,8 @@ const QuoteButton = styled(Button, {
 })<{ own: boolean; assistantReply: boolean }>(
   ({ theme, own, assistantReply }) => ({
     ...getQuoteBaseStyles(theme, own, assistantReply),
-    alignItems: "flex-start",
     justifyContent: "flex-start",
     textAlign: "left",
-    width: "100%",
     height: "auto",
     minHeight: "unset",
     whiteSpace: "normal",
@@ -252,6 +261,12 @@ const QuoteButton = styled(Button, {
 );
 
 const styles = generateSxStyle({
+  quoteText: {
+    display: "block",
+    width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
+  },
   quoteAuthorOwn: {
     color: (theme) => alpha(theme.palette.primary.contrastText, 0.92),
     fontWeight: 600,

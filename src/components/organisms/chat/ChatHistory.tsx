@@ -11,12 +11,12 @@ import { ChevronRight, History } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
-import { SkeletonListCard } from "@/components/molecules/SkeletonListCard";
 import { PATH } from "@/constants/paths";
 import { useChatHistory } from "@/hooks/queries/useChat";
 import { sizeTokens } from "@/theme";
 import { formatDisplayDate, formatDisplayTime } from "@/utils/dateFormat";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { ChatHistorySkeleton } from "./ChatHistorySkeleton";
 
 // #endregion
 
@@ -43,7 +43,7 @@ export function ChatHistory({ onStart, pending, masked }: ChatHistoryProps) {
       <LoadingContentGate
         isLoading={history.isPending}
         label="Memuat riwayat chat"
-        skeleton={<SkeletonListCard variant="notification" />}
+        skeleton={<ChatHistorySkeleton />}
       >
         {history.isError ? (
           <Alert
