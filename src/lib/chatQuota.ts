@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { CHAT_LIMITS } from "@/constants/chat";
+import { readActivePendingDraftForPrompt } from "@/lib/chatActions";
 import {
   type ChatContextMessage,
   type ChatMember,
@@ -10,7 +11,7 @@ import {
   shouldTriggerAi,
 } from "@/lib/chatLedger";
 import { LedgerError } from "@/lib/ledgerErrors";
-import type { ChatQuota, SendMessage } from "@/schemas/chat.schema";
+import type { ChatAction, ChatQuota, SendMessage } from "@/schemas/chat.schema";
 
 export interface PreparedChatTurnMessage {
   mode: "message";
@@ -33,6 +34,7 @@ export interface PreparedChatTurnAi {
   roomKind: "family" | "private";
   contextMessages: ChatContextMessage[];
   contextMinSequence: number;
+  activePendingDraft: ChatAction | null;
   household: {
     name: string;
     timezone: string;
@@ -388,6 +390,12 @@ export async function prepareChatTurn(
     const contextMinSequence = contextMessages.length
       ? contextMessages[0].sequence
       : 0;
+    const activePendingDraft = await readActivePendingDraftForPrompt(
+      client,
+      member,
+      conversationId,
+      now,
+    );
 
     await client.query("COMMIT");
     return {
@@ -398,6 +406,7 @@ export async function prepareChatTurn(
       roomKind: room.kind,
       contextMessages,
       contextMinSequence,
+      activePendingDraft,
       household: {
         name: access.name,
         timezone: access.timezone,

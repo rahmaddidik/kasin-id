@@ -531,6 +531,55 @@ Table chat_ai_runs {
   }
 }
 
+Table chat_actions {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  conversation_id uuid [not null, ref: > chat_conversations.id]
+  requester_user_id uuid [not null, ref: > users.id]
+  source_message_id uuid
+  assistant_message_id uuid
+  action_type text [not null, note: 'transaction.create | transaction.update | transaction.delete']
+  version int [not null, default: 1]
+  status text [not null, default: 'pending', note: 'pending | confirmed | cancelled | superseded | expired']
+  payload jsonb [not null]
+  preview jsonb [not null]
+  snapshot jsonb [not null]
+  expires_at timestamptz [not null]
+  result_entity_id uuid
+  result_summary jsonb
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  confirmed_at timestamptz
+  cancelled_at timestamptz
+
+  indexes {
+    (conversation_id, requester_user_id) [name: 'chat_one_pending_action_per_user', unique, note: 'Partial index WHERE status = pending']
+    (conversation_id, requester_user_id, created_at) [name: 'chat_actions_room_user']
+    (conversation_id, source_message_id) [name: 'chat_actions_source_msg']
+    expires_at [name: 'chat_actions_expires']
+  }
+}
+
+Table chat_action_audits {
+  id uuid [pk]
+  household_id uuid [not null, ref: > households.id]
+  action_id uuid [not null]
+  conversation_key uuid [not null]
+  actor_user_id uuid [not null, ref: > users.id]
+  action_type text [not null, note: 'transaction.create | transaction.update | transaction.delete']
+  version int [not null]
+  outcome text [not null, note: 'drafted | revised | confirmed | cancelled | expired | stale | failed']
+  entity_type text [not null, default: 'transaction']
+  entity_id uuid
+  error_code text
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (household_id, created_at) [name: 'chat_action_audits_household']
+    (action_id, created_at) [name: 'chat_action_audits_action']
+  }
+}
+
 // ==========================================
 // 8. Composite references and table groups
 // ==========================================
@@ -587,4 +636,6 @@ TableGroup live_chat [color: #9333EA] {
   chat_conversations
   chat_messages
   chat_ai_runs
+  chat_actions
+  chat_action_audits
 }

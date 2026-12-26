@@ -3,6 +3,8 @@ import { CHAT_ALLOWED_ROUTES, CHAT_LIMITS } from "@/constants/chat";
 import { readHouseholdAnalyticsReport } from "@/lib/analyticsLedger";
 import { readAssetOverview } from "@/lib/assetsLedger";
 import { queryHouseholdMonthlyBudget } from "@/lib/budgetsLedger";
+import type { ChatDraftProposal } from "@/lib/chatActionHelpers";
+import { executeChatDraftTool } from "@/lib/chatActionTools";
 import type { ChatMember } from "@/lib/chatLedger";
 import { queryDashboardSummary } from "@/lib/dashboardQuery";
 import { readHouseholdDebtOverview } from "@/lib/debtsLedger";
@@ -12,7 +14,7 @@ import {
 } from "@/lib/householdPeriods";
 import { readHouseholdSettings } from "@/lib/householdSettings";
 import { readHouseholdPlannerOverview } from "@/lib/plannersLedger";
-import type { ChatMessageLink } from "@/schemas/chat.schema";
+import type { ChatMessageLink, ChatQuickReply } from "@/schemas/chat.schema";
 import { formatIsoDate } from "@/utils/dateFormat";
 import { runSimulation } from "./chatSimulations";
 import {
@@ -40,6 +42,8 @@ export interface ChatToolResult {
   link?: ChatMessageLink;
   dataFetchedAt?: string;
   usedLedgerData: boolean;
+  draftProposal?: ChatDraftProposal;
+  quickReplies?: ChatQuickReply[];
 }
 
 async function runSearchTransactions(
@@ -159,16 +163,24 @@ async function runSearchTransactions(
       type: string;
       category_group: string;
       sub_category: string;
+      account_id: string;
       account_name: string;
       target_account_name: string | null;
+      note: string | null;
+      debt_id: string | null;
+      planner_id: string | null;
+      is_included_opening_expense: boolean;
       occurred_at: Date;
     }>(
       `SELECT t.id, t.title, t.merchant, t.amount::text, t.type,
-              t.category_group, t.sub_category, a.name AS account_name,
-              target.name AS target_account_name, t.occurred_at
+              t.category_group, t.sub_category, t.account_id, a.name AS account_name,
+              target.name AS target_account_name, t.note, t.debt_id, t.planner_id,
+              (o.included_opening_expense_id = t.id) AS is_included_opening_expense,
+              t.occurred_at
        FROM transactions t
        JOIN accounts a ON a.household_id = t.household_id AND a.id = t.account_id
        LEFT JOIN accounts target ON target.household_id = t.household_id AND target.id = t.target_account_id
+       LEFT JOIN household_onboarding o ON o.household_id = t.household_id AND o.included_opening_expense_id = t.id
        WHERE ${whereSql}
        ORDER BY t.occurred_at DESC, t.id DESC
        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
@@ -218,14 +230,20 @@ async function runSearchTransactions(
           totalAmount: Number(row.total_amount),
         })),
         items: items.map((row) => ({
+          id: row.id,
           title: row.title,
           merchant: row.merchant ?? undefined,
           amount: Number(row.amount),
           type: row.type,
           categoryGroup: row.category_group,
           subCategory: row.sub_category,
+          accountId: row.account_id,
           accountName: row.account_name,
           targetAccountName: row.target_account_name ?? undefined,
+          note: row.note ?? undefined,
+          isLinkedDebt: Boolean(row.debt_id),
+          isLinkedPlanner: Boolean(row.planner_id),
+          isIncludedOpeningExpense: row.is_included_opening_expense,
           date: formatIsoDate(row.occurred_at),
         })),
       },
@@ -440,6 +458,13 @@ export async function executeChatTool(
           })),
         },
       };
+    }
+    case "prepare_create_transaction_draft":
+    case "prepare_update_transaction_draft":
+    case "prepare_delete_transaction_draft": {
+      const result = await executeChatDraftTool(name, rawArgs, context, now);
+      if (!result) throw new Error(`Fungsi tidak dikenali: ${name}`);
+      return result;
     }
     default:
       throw new Error(`Fungsi tidak dikenali: ${name}`);

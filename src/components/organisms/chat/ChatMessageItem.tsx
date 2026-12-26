@@ -5,9 +5,11 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { Reply } from "lucide-react";
 import type { MouseEvent } from "react";
+import type { ChatAction, ChatQuickReply } from "@/schemas/chat.schema";
 import { radiusTokens, sizeTokens } from "@/theme";
 import type { GroupedChatMessage } from "@/utils/chatGrouping";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { ChatActionCard } from "./ChatActionCard";
 import { ChatAvatar } from "./ChatAvatar";
 import { ChatBubble } from "./ChatBubble";
 // #endregion
@@ -17,6 +19,14 @@ export interface ChatMessageItemProps {
   item: GroupedChatMessage;
   pressing: boolean;
   highlighted?: boolean;
+  family?: boolean;
+  isLatestAssistant?: boolean;
+  action?: ChatAction;
+  busyActionId?: string | null;
+  onQuickReply?: (reply: ChatQuickReply) => void;
+  onConfirmAction?: (action: ChatAction) => void;
+  onEditAction?: (action: ChatAction) => void;
+  onCancelAction?: (action: ChatAction) => void;
   onReplyQuoteClick?: (replyId: string) => void;
   onContextMenu: (event: MouseEvent<HTMLElement>, id: string) => void;
 }
@@ -27,6 +37,14 @@ export function ChatMessageItem({
   item,
   pressing,
   highlighted = false,
+  family = false,
+  isLatestAssistant = false,
+  action,
+  busyActionId,
+  onQuickReply,
+  onConfirmAction,
+  onEditAction,
+  onCancelAction,
   onReplyQuoteClick,
   onContextMenu,
 }: ChatMessageItemProps) {
@@ -92,9 +110,25 @@ export function ChatMessageItem({
                   body={message.body}
                   reply={message.reply}
                   metadata={message.metadata}
+                  family={family}
+                  showQuickReplies={isLatestAssistant}
+                  onQuickReply={onQuickReply}
                   onReplyQuoteClick={onReplyQuoteClick}
                   onContextMenu={(event) => onContextMenu(event, message.id)}
                 />
+                {action &&
+                  onConfirmAction &&
+                  onEditAction &&
+                  onCancelAction && (
+                    <ChatActionCard
+                      action={action}
+                      family={family}
+                      busy={busyActionId === action.id}
+                      onConfirm={onConfirmAction}
+                      onEdit={onEditAction}
+                      onCancel={onCancelAction}
+                    />
+                  )}
               </Box>
             </Box>
           </Box>

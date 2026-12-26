@@ -8,9 +8,13 @@ import {
   notifyWorkspaceChanged,
 } from "@/lib/workspaceRequest";
 import {
+  type ChatAction,
+  type ChatActionCreatePayload,
+  type ChatActionUpdatePayload,
   type ChatQuota,
   type ChatRoom,
   type CreateChat,
+  chatActionSchema,
   chatHistorySchema,
   chatIdSchema,
   chatQuotaSchema,
@@ -20,9 +24,15 @@ import {
 import { apiClient } from "./apiClient";
 
 const endpoint = "/api/v1/chat/conversations";
+const actionsEndpoint = "/api/v1/chat/actions";
 const quotaEndpoint = "/api/v1/chat/quota";
 const config = { baseURL: "/" };
 const idResponse = z.object({ id: chatIdSchema });
+
+export type ConfirmChatActionClientResult =
+  | { status: "confirmed"; idempotent: boolean; action: ChatAction }
+  | { status: "refreshed"; message: string; action: ChatAction }
+  | { status: "invalid"; message: string; action: ChatAction };
 
 export interface ChatStreamCallbacks {
   onAck?: (payload: { conversationId: string; messageId: string }) => void;
@@ -30,6 +40,7 @@ export interface ChatStreamCallbacks {
   onDelta?: (text: string) => void;
   onDone?: (payload: {
     message: ChatRoom["messages"][number] | null;
+    action: ChatAction | null;
     quota: ChatQuota | null;
     stopped: boolean;
   }) => void;
@@ -174,6 +185,7 @@ export const chatService = {
         callbacks.onDone?.({
           message:
             (payload.message as ChatRoom["messages"][number] | null) ?? null,
+          action: (payload.action as ChatAction | null) ?? null,
           quota: (payload.quota as ChatQuota | null) ?? null,
           stopped,
         });
@@ -234,5 +246,71 @@ export const chatService = {
     const params = new URLSearchParams({ workspace: identity });
     if (revision !== undefined) params.set("revision", revision);
     return `${endpoint}/${id}/events?${params}`;
+  },
+  async getAction(id: string) {
+    const { data } = await apiClient.get<{ action: ChatAction }>(
+      `${actionsEndpoint}/${id}`,
+      config,
+    );
+    return chatActionSchema.parse(data.action);
+  },
+  async confirmAction(
+    id: string,
+    version: number,
+  ): Promise<ConfirmChatActionClientResult> {
+    const response = await apiClient.post<Record<string, unknown>>(
+      `${actionsEndpoint}/${id}/confirm`,
+      { version },
+      {
+        ...config,
+        validateStatus: (status) =>
+          (status >= 200 && status < 300) || status === 409,
+      },
+    );
+    if (response.status === 409) {
+      const code = response.data?.code;
+      if (code === "DRAFT_REFRESHED" || code === "DRAFT_INVALID") {
+        return {
+          status: code === "DRAFT_REFRESHED" ? "refreshed" : "invalid",
+          message: String(
+            response.data.message ?? "Draf perlu ditinjau ulang.",
+          ),
+          action: chatActionSchema.parse(response.data.action),
+        };
+      }
+      throw Object.assign(
+        new Error(
+          String(
+            response.data?.message ?? "Draf tindakan tidak dapat dikonfirmasi.",
+          ),
+        ),
+        { status: 409, code },
+      );
+    }
+    return {
+      status: "confirmed",
+      idempotent: Boolean(response.data?.idempotent),
+      action: chatActionSchema.parse(response.data?.action),
+    };
+  },
+  async reviseAction(
+    id: string,
+    version: number,
+    payload: ChatActionCreatePayload | ChatActionUpdatePayload,
+  ) {
+    const { data } = await apiClient.patch<{ action: ChatAction }>(
+      `${actionsEndpoint}/${id}`,
+      { version, payload },
+      config,
+    );
+    return chatActionSchema.parse(data.action);
+  },
+  async cancelAction(id: string, version?: number) {
+    const { data } = await apiClient.post<{ action: ChatAction }>(
+      `${actionsEndpoint}/${id}/cancel`,
+      { version },
+      config,
+    );
+    return chatActionSchema.parse(data.action);
   },
 };

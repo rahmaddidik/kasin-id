@@ -8,11 +8,13 @@ import Typography from "@mui/material/Typography";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { MouseEventHandler, ReactNode } from "react";
+import { ChoiceChip } from "@/components/atoms/ChoiceChip";
 import { StatusPill } from "@/components/atoms/StatusPill";
-import type { ChatRoom } from "@/schemas/chat.schema";
+import type { ChatQuickReply, ChatRoom } from "@/schemas/chat.schema";
 import { radiusTokens, sizeTokens } from "@/theme";
 import { formatDisplayTime } from "@/utils/dateFormat";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { ChatActionResultCard } from "./ChatActionResultCard";
 import { ChatMessageText } from "./ChatMessageText";
 // #endregion
 
@@ -27,6 +29,9 @@ export interface ChatBubbleProps {
   body?: string;
   reply?: ChatRoom["messages"][number]["reply"];
   metadata?: ChatRoom["messages"][number]["metadata"];
+  family?: boolean;
+  showQuickReplies?: boolean;
+  onQuickReply?: (reply: ChatQuickReply) => void;
   onReplyQuoteClick?: (replyId: string) => void;
   onContextMenu?: MouseEventHandler<HTMLDivElement>;
   children?: ReactNode;
@@ -44,11 +49,16 @@ export function ChatBubble({
   body,
   reply,
   metadata,
+  family = false,
+  showQuickReplies = false,
+  onQuickReply,
   onReplyQuoteClick,
   onContextMenu,
   children,
 }: ChatBubbleProps) {
   const links = metadata?.links ?? [];
+  const quickReplies = showQuickReplies ? (metadata?.quickReplies ?? []) : [];
+  const actionResult = metadata?.actionResult;
   const dataFetchedAt = metadata?.dataFetchedAt;
   const stopped = metadata?.stopped === true;
   const replyId = reply?.id;
@@ -109,10 +119,41 @@ export function ChatBubble({
       {body !== undefined && (
         <ChatMessageText text={body} formatted={assistant} />
       )}
+      {actionResult && (
+        <ChatActionResultCard
+          actionType={actionResult.actionType}
+          title={actionResult.title}
+          amount={actionResult.amount}
+          transactionType={actionResult.transactionType}
+          accountName={actionResult.accountName}
+          categoryLabel={actionResult.categoryLabel}
+          displayDate={actionResult.displayDate}
+          impactSummary={actionResult.impactSummary}
+          entityId={actionResult.entityId}
+          family={family}
+        />
+      )}
       {children}
-      {(links.length > 0 || dataFetchedAt || stopped) && (
+      {(links.length > 0 ||
+        quickReplies.length > 0 ||
+        dataFetchedAt ||
+        stopped) && (
         <Box sx={styles.meta}>
           {stopped && <StatusPill label="Dihentikan" tone="warning" />}
+          {quickReplies.length > 0 && onQuickReply && (
+            <Box sx={styles.links}>
+              {quickReplies.map((qr) => (
+                <ChoiceChip
+                  key={`${qr.label}:${qr.prompt}`}
+                  label={qr.label}
+                  tone="ai"
+                  size="small"
+                  data-chat-interactive="true"
+                  onClick={() => onQuickReply(qr)}
+                />
+              ))}
+            </Box>
+          )}
           {dataFetchedAt && (
             <Typography
               variant="caption"

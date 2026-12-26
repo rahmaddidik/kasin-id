@@ -13,6 +13,9 @@ export const CHAT_TOOL_STATUS_LABELS: Record<string, string> = {
   get_analytics_report: "Menganalisis tren arus kas",
   run_financial_simulation: "Menghitung simulasi keuangan",
   get_app_guide: "Membaca panduan fitur Kasin.ID",
+  prepare_create_transaction_draft: "Menyiapkan draf transaksi",
+  prepare_update_transaction_draft: "Menyiapkan perubahan transaksi",
+  prepare_delete_transaction_draft: "Menyiapkan draf hapus transaksi",
 };
 
 export const CHAT_TOOL_DECLARATIONS: FunctionDeclaration[] = [
@@ -147,6 +150,66 @@ export const CHAT_TOOL_DECLARATIONS: FunctionDeclaration[] = [
       },
     },
   },
+  {
+    name: "prepare_create_transaction_draft",
+    description:
+      "Menyiapkan draf catatan transaksi baru (pengeluaran atau pemasukan) untuk ditinjau pengguna. Jangan pernah mengarang rekening jika pengguna belum menyebutkannya; kosongkan accountName agar server meminta pilihan rekening.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        type: { type: Type.STRING, enum: ["expense", "income"] },
+        amount: { type: Type.NUMBER },
+        categoryGroup: {
+          type: Type.STRING,
+          enum: ["operasional", "cicilan", "pendidikan", "saving"],
+        },
+        subCategory: { type: Type.STRING },
+        accountName: { type: Type.STRING },
+        accountId: { type: Type.STRING },
+        occurredDate: { type: Type.STRING },
+        occurredTime: { type: Type.STRING },
+        note: { type: Type.STRING },
+      },
+      required: ["type", "amount"],
+    },
+  },
+  {
+    name: "prepare_update_transaction_draft",
+    description:
+      "Menyiapkan draf perubahan satu transaksi yang sudah ada untuk ditinjau pengguna. Selalu panggil search_transactions terlebih dahulu untuk mendapatkan transactionId yang tepat.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        transactionId: { type: Type.STRING },
+        title: { type: Type.STRING },
+        amount: { type: Type.NUMBER },
+        type: { type: Type.STRING, enum: ["expense", "income", "transfer"] },
+        categoryGroup: {
+          type: Type.STRING,
+          enum: ["operasional", "cicilan", "pendidikan", "saving"],
+        },
+        subCategory: { type: Type.STRING },
+        accountName: { type: Type.STRING },
+        accountId: { type: Type.STRING },
+        occurredDate: { type: Type.STRING },
+        occurredTime: { type: Type.STRING },
+        note: { type: Type.STRING },
+      },
+      required: ["transactionId"],
+    },
+  },
+  {
+    name: "prepare_delete_transaction_draft",
+    description:
+      "Menyiapkan draf penghapusan satu transaksi untuk ditinjau pengguna. Selalu panggil search_transactions terlebih dahulu untuk mendapatkan transactionId yang tepat.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        transactionId: { type: Type.STRING },
+      },
+      required: ["transactionId"],
+    },
+  },
 ];
 
 export const overviewArgsSchema = z.object({
@@ -211,6 +274,52 @@ export const guideArgsSchema = z.object({
   topic: z.string().trim().max(120).optional(),
 });
 
+export const prepareCreateDraftArgsSchema = z.object({
+  type: z.enum(["expense", "income"]),
+  amount: z.coerce.number().finite().positive(),
+  categoryGroup: z
+    .enum(["operasional", "cicilan", "pendidikan", "saving"])
+    .optional(),
+  subCategory: z.string().trim().max(100).optional(),
+  accountName: z.string().trim().max(80).optional(),
+  accountId: z.string().uuid().optional(),
+  occurredDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  occurredTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .optional(),
+  note: z.string().trim().max(500).optional(),
+});
+
+export const prepareUpdateDraftArgsSchema = z.object({
+  transactionId: z.string().uuid(),
+  title: z.string().trim().max(120).optional(),
+  amount: z.coerce.number().finite().positive().optional(),
+  type: z.enum(["expense", "income", "transfer"]).optional(),
+  categoryGroup: z
+    .enum(["operasional", "cicilan", "pendidikan", "saving"])
+    .optional(),
+  subCategory: z.string().trim().max(100).optional(),
+  accountName: z.string().trim().max(80).optional(),
+  accountId: z.string().uuid().optional(),
+  occurredDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  occurredTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .optional(),
+  note: z.string().trim().max(500).optional(),
+});
+
+export const prepareDeleteDraftArgsSchema = z.object({
+  transactionId: z.string().uuid(),
+});
+
 export const APP_GUIDE_TOPICS: Array<{
   key: string;
   keywords: string[];
@@ -242,7 +351,7 @@ export const APP_GUIDE_TOPICS: Array<{
     key: "quick_input",
     keywords: ["catat", "tambah", "edit", "hapus", "suara", "struk", "mutasi"],
     answer:
-      "Saat ini pencatatan, perubahan, atau penghapusan data langsung dari Live Chat belum aktif. Gunakan tombol + (Quick Input) di bagian bawah aplikasi untuk catat manual, Voice AI, atau Scan Struk/Mutasi.",
+      "Kamu bisa mencatat, mengubah, atau menghapus transaksi langsung lewat Live Chat dengan meninjau kartu draf lalu menekan tombol konfirmasi. Untuk input suara, scan struk/mutasi, atau perubahan budget, planner, cicilan, dan transfer, gunakan tombol + (Quick Input) atau layar fitur terkait.",
     link: { label: "Lihat Transaksi", href: CHAT_ALLOWED_ROUTES.transactions },
   },
   {

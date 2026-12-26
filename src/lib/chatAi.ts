@@ -1,5 +1,6 @@
 import type { Content, FunctionCall, Part } from "@google/genai";
 import { CHAT_LIMITS } from "@/constants/chat";
+import type { ChatDraftProposal } from "@/lib/chatActionHelpers";
 import type { ChatContextMessage } from "@/lib/chatLedger";
 import { buildChatSystemPrompt } from "@/lib/chatPrompt";
 import {
@@ -9,7 +10,11 @@ import {
   executeChatTool,
 } from "@/lib/chatTools";
 import { getGeminiClient } from "@/lib/geminiExtraction";
-import type { ChatMessageLink } from "@/schemas/chat.schema";
+import type {
+  ChatAction,
+  ChatMessageLink,
+  ChatQuickReply,
+} from "@/schemas/chat.schema";
 
 const DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash";
 
@@ -40,6 +45,7 @@ export interface GenerateChatAiParams {
   timezone: string;
   cutoffDay: number;
   toolContext: ChatToolContext;
+  activePendingDraft?: ChatAction | null;
   abortSignal?: AbortSignal;
   onStatus?: (label: string) => void;
   onDelta?: (text: string) => void;
@@ -55,6 +61,8 @@ export interface GenerateChatAiResult {
   modelCallsCount: number;
   toolCallsCount: number;
   links: ChatMessageLink[];
+  quickReplies: ChatQuickReply[];
+  draftProposal: ChatDraftProposal | null;
   dataFetchedAt?: string;
   contextMinSequence: number;
   stopped: boolean;
@@ -156,6 +164,7 @@ export async function generateChatAiReply(
     timezone: params.timezone,
     cutoffDay: params.cutoffDay,
     now,
+    activePendingDraft: params.activePendingDraft,
   });
 
   const geminiConfig = getGeminiClient();
@@ -175,6 +184,8 @@ export async function generateChatAiReply(
   let outputTokens = 0;
   let fullText = "";
   let dataFetchedAt: string | undefined;
+  let draftProposal: ChatDraftProposal | null = null;
+  let quickReplies: ChatQuickReply[] = [];
   const linksMap = new Map<string, ChatMessageLink>();
 
   for (let attempt = 0; attempt < models.length; attempt += 1) {
@@ -196,6 +207,8 @@ export async function generateChatAiReply(
             modelCallsCount,
             toolCallsCount,
             links: [...linksMap.values()].slice(0, 4),
+            quickReplies: [],
+            draftProposal: null,
             dataFetchedAt,
             contextMinSequence: bounded.contextMinSequence,
             stopped: true,
@@ -303,6 +316,12 @@ export async function generateChatAiReply(
             if (toolResult.dataFetchedAt) {
               dataFetchedAt = toolResult.dataFetchedAt;
             }
+            if (toolResult.draftProposal) {
+              draftProposal = toolResult.draftProposal;
+              quickReplies = [];
+            } else if (toolResult.quickReplies?.length) {
+              quickReplies = toolResult.quickReplies;
+            }
             responseParts.push({
               functionResponse: {
                 ...(fc.id ? { id: fc.id } : {}),
@@ -338,6 +357,8 @@ export async function generateChatAiReply(
         modelCallsCount,
         toolCallsCount,
         links: [...linksMap.values()].slice(0, 4),
+        quickReplies,
+        draftProposal: params.abortSignal?.aborted ? null : draftProposal,
         dataFetchedAt,
         contextMinSequence: bounded.contextMinSequence,
         stopped: Boolean(params.abortSignal?.aborted),
@@ -353,6 +374,8 @@ export async function generateChatAiReply(
           modelCallsCount,
           toolCallsCount,
           links: [...linksMap.values()].slice(0, 4),
+          quickReplies: [],
+          draftProposal: null,
           dataFetchedAt,
           contextMinSequence: bounded.contextMinSequence,
           stopped: true,

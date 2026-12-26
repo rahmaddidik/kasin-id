@@ -34,7 +34,7 @@
 
 ### Post-MVP — Live Chat AI
 
-**Status 24 Desember 2026** · **2/7 tahap implementasi selesai secara lokal.** Tahap 1 dan Tahap 2 tersedia untuk uji internal. Berikutnya Tahap 3, transaksi lewat chat. Produksi tetap memerlukan aktivasi setelah verifikasi rilis.
+**Status 26 Desember 2026** · **3/7 tahap implementasi selesai secara lokal.** Tahap 1, Tahap 2, dan Tahap 3 tersedia untuk uji internal. Berikutnya Tahap 4, data eksternal dan pencarian web. Produksi tetap memerlukan aktivasi setelah verifikasi rilis.
 
 - [x] Rancangan produk dan batas AI di [livechat.md](livechat.md).
 - [x] Prototipe [FigCraft](docs/kasin-id.figcraft) pada halaman **02. Mobile PWA Screens**, frame 30–31 untuk akses dari Akun dan 40–61 untuk chat. Render 24 frame dan pemeriksaan tujuan tautan selesai.
@@ -45,7 +45,7 @@
 | --- | --- | --- | --- |
 | 1 | Akses dari Akun, pilihan ruang, obrolan antaranggota, riwayat pribadi, privasi | 30–31, 40–43, 52, 54–56 | [x] Selesai lokal |
 | 2 | Tanya jawab AI, analisis buku kas, simulasi, dan kuota | 41–42, 51, 56–57 | [x] Selesai lokal |
-| 3 | Draf dan konfirmasi transaksi dari kedua ruang | 44–47, 58–61 | [ ] Belum mulai |
+| 3 | Draf dan konfirmasi transaksi dari kedua ruang | 44–47, 58–61 | [x] Selesai lokal |
 | 4 | Data eksternal, pencarian web, sumber, dan tren | 48–50, 53 | [ ] Belum mulai |
 | 5 | Tindakan budget bulanan dan planner | Pola kartu 45–46, 58–59 | [ ] Belum mulai |
 | 6 | Tindakan cicilan, rekening, dan transfer | Pola kartu 45–46, 58–59 | [ ] Belum mulai |
@@ -91,9 +91,11 @@ Gunakan FigCraft untuk alur, isi, dan hierarki informasi. Jika gaya berbeda, iku
 
 #### Tahap 3 — Transaksi lewat chat
 
-- [ ] Tambahkan penyimpanan draf berversi, audit, dan idempotensi. Hanya peminta dapat melihat dan mengonfirmasi draf. Uji draf kedaluwarsa, pembatalan, dan perubahan data oleh anggota lain.
-- [ ] Implementasikan tambah, cari, ubah, dan hapus transaksi dengan skema dan fungsi ledger yang sudah ada. Gunakan satu transaksi PostgreSQL untuk perubahan ledger dan status tindakan. Tampilkan pratinjau baru jika dampak berubah.
-- [ ] Uji pemilihan BCA dan Tunai, koreksi nominal, transaksi terkait, saldo awal, konfirmasi ganda, dan koneksi putus setelah commit. Verifikasi saldo, riwayat, dan sinkronisasi dua sesi dengan `npm run db:verify:ledger` dan `npm run db:verify:ai`.
+- [x] Tambahkan penyimpanan draf berversi, audit, dan idempotensi. Hanya peminta dapat melihat dan mengonfirmasi draf. Uji draf kedaluwarsa, pembatalan, dan perubahan data oleh anggota lain.
+- [x] Implementasikan tambah, cari, ubah, dan hapus transaksi dengan skema dan fungsi ledger yang sudah ada. Gunakan satu transaksi PostgreSQL untuk perubahan ledger dan status tindakan. Tampilkan pratinjau baru jika dampak berubah.
+- [x] Uji pemilihan BCA dan Tunai, koreksi nominal, transaksi terkait, saldo awal, konfirmasi ganda, dan koneksi putus setelah commit. Verifikasi saldo, riwayat, dan sinkronisasi dua sesi dengan `npm run db:verify:ledger` dan `npm run db:verify:ai`.
+
+**Hasil lokal 26 Desember 2026.** Migrasi `0019_live_chat_actions.sql` (`chat_actions`, `chat_action_audits`, pembersihan draf pada `expire_chat_history()`), `npm run db:migrate`, `npm run db:verify`, `npm run db:verify:chat` (mencakup `chat.test.mjs`, `chat-ai.test.mjs`, dan `chat-actions.test.mjs`), `npm run db:verify:ledger`, `npm run db:verify:ai`, `npm run lint:fix`, `npm run verify`, dan `npm run build` lulus. Pengujian browser interaktif dengan sesi Google nyata dan Gemini nyata masih terbuka sebelum aktivasi `KASIN_CHAT_ENABLED=true` di produksi.
 
 #### Tahap 4 — Data terbaru dan pencarian web
 

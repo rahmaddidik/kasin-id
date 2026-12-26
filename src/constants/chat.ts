@@ -13,6 +13,7 @@ export const CHAT_LIMITS = {
   maxOutputTokens: 1200,
   activeRunStaleSeconds: 90,
   searchPageSize: 10,
+  draftExpiryMinutes: 10,
 } as const;
 
 export const CHAT_EXPERTISE_VERSION = "2026-12-24.v1";

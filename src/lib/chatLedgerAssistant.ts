@@ -1,7 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { CHAT_LIMITS } from "@/constants/chat";
-import type { ChatMessageMetadata, ChatRoom } from "@/schemas/chat.schema";
+import type { ChatDraftProposal } from "@/lib/chatActionHelpers";
+import { persistDraftActionTx, recordActionAudit } from "@/lib/chatActions";
+import type {
+  ChatAction,
+  ChatActionType,
+  ChatMessageMetadata,
+  ChatRoom,
+} from "@/schemas/chat.schema";
 import {
   type ChatContextMessage,
   type ChatMember,
@@ -222,10 +229,12 @@ export async function completeChatAiRun(
     estimatedCostUsd?: number;
     latencyMs?: number;
     clarificationRequested?: boolean;
+    draftProposal?: ChatDraftProposal | null;
   },
 ): Promise<{
   finalStatus: "running" | "completed" | "stopped" | "failed";
   savedMessage: ChatRoom["messages"][number] | null;
+  savedAction: ChatAction | null;
   errorCode?: "EMPTY_RESPONSE" | "PRIVACY_MASKED";
 }> {
   return withChatWrite(pool, member, async (client, masked) => {
@@ -240,6 +249,7 @@ export async function completeChatAiRun(
       return {
         finalStatus: run?.status ?? "stopped",
         savedMessage: null,
+        savedAction: null,
       };
     }
 
@@ -279,12 +289,14 @@ export async function completeChatAiRun(
       return {
         finalStatus: "failed",
         savedMessage: null,
+        savedAction: null,
         errorCode: failureCode,
       };
     }
 
     const nextStatus = params.stopped ? "stopped" : "completed";
     let savedMessage: ChatRoom["messages"][number] | null = null;
+    let savedAction: ChatAction | null = null;
 
     if (!params.stopped && trimmed) {
       const room = await getRoomAccess(
@@ -300,6 +312,14 @@ export async function completeChatAiRun(
         contextMinSequence: params.contextMinSequence,
         metadata: params.metadata,
       });
+      if (params.draftProposal) {
+        savedAction = await persistDraftActionTx(client, member, {
+          conversationId: params.conversationId,
+          sourceMessageId: params.sourceMessageId,
+          assistantMessageId: savedMessage.id,
+          proposal: params.draftProposal,
+        });
+      }
     }
 
     await client.query(
@@ -337,6 +357,7 @@ export async function completeChatAiRun(
     return {
       finalStatus: nextStatus,
       savedMessage,
+      savedAction,
     };
   });
 }
@@ -350,6 +371,32 @@ export async function deleteChatMessage(
   await withChatWrite(pool, member, async (client) => {
     const room = await getRoomAccess(client, member, id, true);
     if (room.expired) throw new LedgerError(404, "Pesan tidak ditemukan.");
+    const { rows: pendingActions } = await client.query<{
+      id: string;
+      action_type: ChatActionType;
+      version: number;
+    }>(
+      `UPDATE chat_actions
+       SET status = 'cancelled', cancelled_at = now(), updated_at = now()
+       WHERE conversation_id = $1
+         AND household_id = $2
+         AND requester_user_id = $3
+         AND source_message_id = $4
+         AND status = 'pending'
+       RETURNING id, action_type, version`,
+      [id, member.householdId, member.userId, messageId],
+    );
+    for (const cancelled of pendingActions) {
+      await recordActionAudit(client, {
+        householdId: member.householdId,
+        actionId: cancelled.id,
+        conversationKey: id,
+        actorUserId: member.userId,
+        actionType: cancelled.action_type,
+        version: cancelled.version,
+        outcome: "cancelled",
+      });
+    }
     const deleted = await client.query(
       `DELETE FROM chat_messages
        WHERE conversation_id = $1 AND id = $2 AND sender_role = 'user'
@@ -370,10 +417,34 @@ export async function deletePrivateChat(
   id: string,
 ) {
   await withChatWrite(pool, member, async (client) => {
+    const { rows: pendingActions } = await client.query<{
+      id: string;
+      action_type: ChatActionType;
+      version: number;
+    }>(
+      `SELECT id, action_type, version
+       FROM chat_actions
+       WHERE conversation_id = $1
+         AND household_id = $2
+         AND requester_user_id = $3
+         AND status = 'pending'`,
+      [id, member.householdId, member.userId],
+    );
     const result = await client.query(
       "DELETE FROM chat_conversations WHERE id = $1 AND household_id = $2 AND owner_user_id = $3",
       [id, member.householdId, member.userId],
     );
     if (!result.rowCount) throw missingRoom();
+    for (const cancelled of pendingActions) {
+      await recordActionAudit(client, {
+        householdId: member.householdId,
+        actionId: cancelled.id,
+        conversationKey: id,
+        actorUserId: member.userId,
+        actionType: cancelled.action_type,
+        version: cancelled.version,
+        outcome: "cancelled",
+      });
+    }
   });
 }

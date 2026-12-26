@@ -25,6 +25,8 @@ export const MODAL_NAME = {
   confirmDelete: "confirm-delete",
   deleteChat: "delete-chat",
   deleteChatMessage: "delete-chat-message",
+  editChatAction: "edit-chat-action",
+  confirmChatAction: "confirm-chat-action",
   exportReport: "export",
   configureBudget: "configure",
   plannerForm: "planner-form",

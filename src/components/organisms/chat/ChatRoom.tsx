@@ -17,7 +17,6 @@ import {
 } from "react";
 import { LoadingContentGate } from "@/components/molecules/LoadingContentGate";
 import { PageHeader } from "@/components/molecules/PageHeader";
-import { DialogConfirm } from "@/components/organisms/DialogConfirm";
 import { MODAL_NAME, OVERLAY_PARAM } from "@/constants/overlays";
 import { PATH } from "@/constants/paths";
 import {
@@ -27,6 +26,7 @@ import {
   useChatStream,
   useOpenChat,
 } from "@/hooks/queries/useChat";
+import { useChatDraftActionHandlers } from "@/hooks/queries/useChatDraftActions";
 import { useChatGestures } from "@/hooks/useChatGestures";
 import { useChatJumpToMessage } from "@/hooks/useChatJumpToMessage";
 import { useOverlayRoute } from "@/hooks/useOverlayRoute";
@@ -38,10 +38,10 @@ import { createClientUuid } from "@/utils/clientUuid";
 import { copyTextToClipboard } from "@/utils/clipboard";
 import { generateSxStyle } from "@/utils/generateSxStyle";
 import { ChatComposer } from "./ChatComposer";
-import { ChatMessageContextMenu } from "./ChatMessageContextMenu";
 import { ChatMessageList } from "./ChatMessageList";
 import { ChatQuotaBanner } from "./ChatQuotaBanner";
 import { ChatRoomContextBar } from "./ChatRoomContextBar";
+import { ChatRoomOverlays } from "./ChatRoomOverlays";
 import { ChatRoomSkeleton } from "./ChatRoomSkeleton";
 
 // #endregion
@@ -70,6 +70,7 @@ export function ChatRoom({
   const quotaQuery = useChatQuota();
   const openChat = useOpenChat();
   const { remove } = useChatActions(id);
+  const draftHandlers = useChatDraftActionHandlers();
   const handleRoomCreated = useCallback(
     (createdRoomId: string) => {
       router.replace(`${PATH.chat}?room=${createdRoomId}`);
@@ -159,6 +160,16 @@ export function ChatRoom({
             message.id === overlay.searchParams.get(OVERLAY_PARAM.id),
         )
       : undefined;
+  const actions = data?.actions ?? [];
+  const confirmDeleteAction =
+    modal === MODAL_NAME.confirmChatAction
+      ? actions.find(
+          (item) =>
+            item.id === overlay.searchParams.get(OVERLAY_PARAM.id) &&
+            item.status === "pending" &&
+            item.actionType === "transaction.delete",
+        )
+      : undefined;
 
   const contextMenuItem = useMemo(() => {
     if (!contextMenuId) return null;
@@ -166,13 +177,12 @@ export function ChatRoom({
       const found = group.items.find(
         (item) => item.message.id === contextMenuId && !item.isPending,
       );
-      if (found) {
+      if (found)
         return {
           message: found.message,
           dayLabel: group.label,
           timeLabel: found.timeLabel,
         };
-      }
     }
     return null;
   }, [contextMenuId, dayGroups]);
@@ -261,7 +271,7 @@ export function ChatRoom({
     });
   };
 
-  const openFamilyRoom = () => {
+  const openFamilyRoom = () =>
     openChat.mutate(
       { kind: "family" },
       {
@@ -270,20 +280,18 @@ export function ChatRoom({
           showSnackbar("Room Keluarga belum bisa dibuka.", "error"),
       },
     );
-  };
 
-  const showError = (error: unknown, fallback: string) => {
+  const showError = (error: unknown, fallback: string) =>
     showSnackbar(
       error instanceof Error && error.message ? error.message : fallback,
       "error",
     );
-  };
 
-  const sendStarter = (prompt: string) => {
+  const sendMessageFromRoom = (body: string, askAi?: boolean) => {
     if (stream.streaming || aiDisabled) return;
     scrollState.current.atEnd = true;
     void stream
-      .send({ id: createClientUuid(), body: prompt }, undefined, {
+      .send({ id: createClientUuid(), body, askAi }, undefined, {
         expectingAi: true,
       })
       .catch((error) => showError(error, "Pesan belum terkirim. Coba lagi."));
@@ -378,6 +386,14 @@ export function ChatRoom({
               failedError={
                 stream.streaming ? null : stream.failedAttempt?.error
               }
+              actions={actions}
+              busyActionId={draftHandlers.busyActionId}
+              onQuickReply={(qr) =>
+                sendMessageFromRoom(qr.prompt, family ? true : undefined)
+              }
+              onConfirmAction={draftHandlers.handleConfirmAction}
+              onEditAction={draftHandlers.handleEditAction}
+              onCancelAction={draftHandlers.handleCancelAction}
               onScroll={(event) => {
                 const el = event.currentTarget;
                 scrollState.current.atEnd =
@@ -401,7 +417,7 @@ export function ChatRoom({
                     ),
                   )
               }
-              onSendStarter={sendStarter}
+              onSendStarter={(prompt) => sendMessageFromRoom(prompt)}
             />
             <Divider sx={styles.divider} />
             <ChatComposer
@@ -434,34 +450,26 @@ export function ChatRoom({
           </>
         )
       )}
-      <ChatMessageContextMenu
-        message={contextMenuItem?.message ?? null}
-        dayLabel={contextMenuItem?.dayLabel}
-        timeLabel={contextMenuItem?.timeLabel}
-        onClose={() => setContextMenuId(null)}
-        onReply={(msg) => setReplyId(msg.id)}
-        onCopy={(msg) => void handleCopyMessage(msg)}
-        onDelete={(msg) =>
-          overlay.open({
-            modal: MODAL_NAME.deleteChatMessage,
-            id: msg.id,
-          })
+      <ChatRoomOverlays
+        family={family}
+        contextMenuItem={contextMenuItem}
+        deleteRoom={deleteRoom}
+        deletingMessage={deleting}
+        removing={remove.isPending}
+        actions={actions}
+        confirmDeleteAction={confirmDeleteAction}
+        confirmingAction={draftHandlers.confirmingAction}
+        onCloseContextMenu={() => setContextMenuId(null)}
+        onReplyMessage={(msg) => setReplyId(msg.id)}
+        onCopyMessage={(msg) => void handleCopyMessage(msg)}
+        onDeleteMessage={(msg) =>
+          overlay.open({ modal: MODAL_NAME.deleteChatMessage, id: msg.id })
         }
-      />
-      <DialogConfirm
-        open={Boolean(deleteRoom || deleting)}
-        title={deleteRoom ? "Hapus chat pribadi?" : "Hapus pesan?"}
-        description={
-          deleteRoom
-            ? "Seluruh pesan di chat pribadi ini akan dihapus."
-            : family
-              ? "Pesan ini beserta jawaban AI terkait akan dihapus dari Room Keluarga untuk semua anggota."
-              : "Pesan ini beserta jawaban AI terkait akan dihapus dari chat pribadi."
+        onCloseOverlay={overlay.close}
+        onConfirmDelete={confirmDelete}
+        onConfirmDeleteAction={(action) =>
+          draftHandlers.runConfirmAction(action, true)
         }
-        confirmLabel="Hapus"
-        submitting={remove.isPending}
-        onClose={overlay.close}
-        onConfirm={confirmDelete}
       />
     </Box>
   );

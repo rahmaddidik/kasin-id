@@ -8,6 +8,7 @@ import type {
   CreateChat,
   SendMessage,
 } from "@/schemas/chat.schema";
+import { listUserChatActions } from "./chatActionLifecycle";
 import {
   completeChatAiRun,
   deleteChatMessage,
@@ -47,11 +48,20 @@ export async function readChatRevision(
   id: string,
 ) {
   const room = await getRoomAccess(pool, member, id);
+  const {
+    rows: [actionSig],
+  } = await pool.query<{ sig: string }>(
+    `SELECT COALESCE(MAX(EXTRACT(EPOCH FROM updated_at))::bigint, 0)::text || ':' || COUNT(*)::text AS sig
+     FROM chat_actions
+     WHERE conversation_id = $1 AND requester_user_id = $2`,
+    [id, member.userId],
+  );
   return [
     room.revision,
     room.privacyMasked ? 1 : 0,
     room.visibleAfter,
     room.expired ? 1 : 0,
+    actionSig?.sig ?? "0:0",
   ].join("-");
 }
 
@@ -190,6 +200,13 @@ export async function readChatRoom(
         page.limit + 1,
       ],
     );
+    const actions = await listUserChatActions(
+      client,
+      member,
+      id,
+      room.visibleAfter,
+      room.privacyMasked,
+    );
     await client.query("COMMIT");
     return {
       id,
@@ -204,6 +221,7 @@ export async function readChatRoom(
           createdAt: new Date(msg.createdAt).toISOString(),
         })),
       hasOlder: rows.length > page.limit,
+      actions,
     };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);

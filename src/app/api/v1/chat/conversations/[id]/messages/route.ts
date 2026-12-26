@@ -116,20 +116,28 @@ export async function POST(
               timezone: turn.household.timezone,
               cutoffDay: turn.household.cutoffDay,
               toolContext: { pool, member },
+              activePendingDraft: turn.activePendingDraft,
               abortSignal: abortController.signal,
               onStatus: (label) => emit("status", { label }),
               onDelta: (text) => emit("delta", { text }),
             });
 
             const stopped = result.stopped || abortController.signal.aborted;
+            const replyBody =
+              !stopped && !result.text.trim() && result.draftProposal
+                ? "Draf transaksi siap ditinjau."
+                : result.text;
             const completion = await completeChatAiRun(pool, member, {
               runId: turn.runId,
               conversationId: turn.conversationId,
               sourceMessageId: turn.messageId,
-              body: result.text,
+              body: replyBody,
               contextMinSequence: result.contextMinSequence,
               metadata: {
                 links: result.links.length ? result.links : undefined,
+                quickReplies: result.quickReplies.length
+                  ? result.quickReplies
+                  : undefined,
                 dataFetchedAt: result.dataFetchedAt,
               },
               stopped,
@@ -140,6 +148,7 @@ export async function POST(
               outputTokens: result.outputTokens,
               estimatedCostUsd: result.estimatedCostUsd,
               latencyMs: Date.now() - startedAt,
+              draftProposal: result.draftProposal,
             });
 
             const quota = await readChatQuota(pool, member, aiAvailable);
@@ -155,6 +164,7 @@ export async function POST(
             } else {
               emit("done", {
                 message: completion.savedMessage,
+                action: completion.savedAction,
                 quota,
                 stopped: completion.finalStatus === "stopped",
               });

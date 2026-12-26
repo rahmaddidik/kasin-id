@@ -11,9 +11,11 @@ import { ChoiceChip } from "@/components/atoms/ChoiceChip";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { CHAT_STARTER_PROMPTS } from "@/constants/chat";
 import { PATH } from "@/constants/paths";
+import type { ChatAction, ChatQuickReply } from "@/schemas/chat.schema";
 import { radiusTokens } from "@/theme";
 import type { ChatDayGroup } from "@/utils/chatGrouping";
 import { generateSxStyle } from "@/utils/generateSxStyle";
+import { ChatActionCard } from "./ChatActionCard";
 import { ChatMessageItem } from "./ChatMessageItem";
 import { ChatStreamingBubble } from "./ChatStreamingBubble";
 // #endregion
@@ -33,6 +35,12 @@ export interface ChatMessageListProps {
   statusLabel: string | null;
   streamText: string;
   failedError?: string | null;
+  actions?: ChatAction[];
+  busyActionId?: string | null;
+  onQuickReply?: (reply: ChatQuickReply) => void;
+  onConfirmAction?: (action: ChatAction) => void;
+  onEditAction?: (action: ChatAction) => void;
+  onCancelAction?: (action: ChatAction) => void;
   onScroll: (event: UIEvent<HTMLDivElement>) => void;
   onFetchOlder: () => void;
   onReplyQuoteClick: (replyId: string) => void;
@@ -58,6 +66,12 @@ export function ChatMessageList({
   statusLabel,
   streamText,
   failedError,
+  actions = [],
+  busyActionId,
+  onQuickReply,
+  onConfirmAction,
+  onEditAction,
+  onCancelAction,
   onScroll,
   onFetchOlder,
   onReplyQuoteClick,
@@ -66,6 +80,31 @@ export function ChatMessageList({
   onRetryStream,
   onSendStarter,
 }: ChatMessageListProps) {
+  const actionsByMessageId = new Map<string, ChatAction>();
+  const orphanActions: ChatAction[] = [];
+  const visibleMessageIds = new Set(
+    dayGroups.flatMap((g) => g.items.map((item) => item.message.id)),
+  );
+  let latestAssistantId: string | undefined;
+  for (const group of dayGroups) {
+    for (const item of group.items) {
+      if (item.message.role === "assistant") {
+        latestAssistantId = item.message.id;
+      }
+    }
+  }
+  for (const action of actions) {
+    if (
+      action.assistantMessageId &&
+      visibleMessageIds.has(action.assistantMessageId)
+    ) {
+      if (!actionsByMessageId.has(action.assistantMessageId)) {
+        actionsByMessageId.set(action.assistantMessageId, action);
+      }
+    } else if (action.status === "pending") {
+      orphanActions.push(action);
+    }
+  }
   return (
     <Box
       sx={styles.list}
@@ -101,12 +140,33 @@ export function ChatMessageList({
                   item={item}
                   pressing={pressingMessageId === item.message.id}
                   highlighted={highlightedMessageId === item.message.id}
+                  family={family}
+                  isLatestAssistant={item.message.id === latestAssistantId}
+                  action={actionsByMessageId.get(item.message.id)}
+                  busyActionId={busyActionId}
+                  onQuickReply={onQuickReply}
+                  onConfirmAction={onConfirmAction}
+                  onEditAction={onEditAction}
+                  onCancelAction={onCancelAction}
                   onReplyQuoteClick={onReplyQuoteClick}
                   onContextMenu={onBubbleContextMenu}
                 />
               ))}
             </Box>
           ))}
+          {orphanActions.map((action) =>
+            onConfirmAction && onEditAction && onCancelAction ? (
+              <ChatActionCard
+                key={action.id}
+                action={action}
+                family={family}
+                busy={busyActionId === action.id}
+                onConfirm={onConfirmAction}
+                onEdit={onEditAction}
+                onCancel={onCancelAction}
+              />
+            ) : null,
+          )}
           <ChatStreamingBubble
             visible={aiPending}
             statusLabel={statusLabel}

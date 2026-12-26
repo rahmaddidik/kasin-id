@@ -20,9 +20,12 @@ BEGIN
   ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0016_live_chat.sql');
   ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0017_live_chat_ai.sql');
   ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0018_planner_use_expense.sql');
+  ASSERT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0019_live_chat_actions.sql');
   ASSERT to_regclass('public.chat_conversations') IS NOT NULL;
   ASSERT to_regclass('public.chat_messages') IS NOT NULL;
   ASSERT to_regclass('public.chat_ai_runs') IS NOT NULL;
+  ASSERT to_regclass('public.chat_actions') IS NOT NULL;
+  ASSERT to_regclass('public.chat_action_audits') IS NOT NULL;
 
   INSERT INTO users (id, google_subject, email, fullname)
   VALUES (owner_id, 'fixture-' || owner_id, 'owner@example.test', 'Fixture Owner');
@@ -195,6 +198,58 @@ BEGIN
     VALUES (fam_conv_id, reply_ai_id, 2, 'assistant', NULL, 'Halo keluarga', prompt_id, prompt_id);
     DELETE FROM chat_messages WHERE conversation_id = fam_conv_id AND id = prompt_id;
     ASSERT NOT EXISTS (SELECT 1 FROM chat_messages WHERE conversation_id = fam_conv_id AND id = reply_ai_id);
+
+    DECLARE
+      action_one_id uuid := gen_random_uuid();
+      other_user_id uuid := gen_random_uuid();
+    BEGIN
+      INSERT INTO users (id, google_subject, email, fullname)
+      VALUES (other_user_id, 'fixture-' || other_user_id, 'member@example.test', 'Fixture Member');
+      INSERT INTO household_members (id, household_id, user_id, role)
+      VALUES (gen_random_uuid(), home_id, other_user_id, 'member');
+
+      INSERT INTO chat_actions (
+        id, household_id, conversation_id, requester_user_id,
+        action_type, version, status, payload, preview, snapshot, expires_at
+      )
+      VALUES (
+        action_one_id, home_id, fam_conv_id, owner_id,
+        'transaction.create', 1, 'pending', '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, now() + interval '10 minutes'
+      );
+
+      BEGIN
+        INSERT INTO chat_actions (
+          id, household_id, conversation_id, requester_user_id,
+          action_type, version, status, payload, preview, snapshot, expires_at
+        )
+        VALUES (
+          gen_random_uuid(), home_id, fam_conv_id, owner_id,
+          'transaction.create', 2, 'pending', '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, now() + interval '10 minutes'
+        );
+        RAISE EXCEPTION 'Duplicate pending chat action for same user in same room was allowed';
+      EXCEPTION WHEN unique_violation THEN
+        NULL;
+      END;
+
+      INSERT INTO chat_actions (
+        id, household_id, conversation_id, requester_user_id,
+        action_type, version, status, payload, preview, snapshot, expires_at
+      )
+      VALUES (
+        gen_random_uuid(), home_id, fam_conv_id, other_user_id,
+        'transaction.create', 1, 'pending', '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, now() + interval '10 minutes'
+      );
+
+      UPDATE chat_actions SET status = 'superseded' WHERE id = action_one_id;
+      INSERT INTO chat_actions (
+        id, household_id, conversation_id, requester_user_id,
+        action_type, version, status, payload, preview, snapshot, expires_at
+      )
+      VALUES (
+        gen_random_uuid(), home_id, fam_conv_id, owner_id,
+        'transaction.create', 2, 'pending', '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, now() + interval '10 minutes'
+      );
+    END;
   END;
 END
 $verify$;
